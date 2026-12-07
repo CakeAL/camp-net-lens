@@ -131,7 +131,7 @@
 
 ## 5. Figma 设计交付物（已生成）
 
-- **Figma 在线设计文件**：[Camp Net Lens · 多平台 NSH UI 方案对比](https://www.figma.com/design/9AeT2mLBXNXPkTBubtffIN)
+- **Figma 在线设计文件**：[CampNetLens · 多平台 NSH UI 方案对比](https://www.figma.com/design/9AeT2mLBXNXPkTBubtffIN)
 
 文件包含 3 个完整方案页面（适配 Figma Starter 3 页上限，每页均内置该方案的桌面端 `1200×800` × 2、移动端 `390×844` × 2 及 Light/Dark 语义 Tokens 与核心控件）：
 - **Page 1 · `01 · 方案 A — NSH Official Neutral（shadcn-nsh 官网风 · 推荐）`**：贴近 NSH 官网与 `shadcn-nsh` 默认中性黑白灰基调，含 Desktop 概览 + Desktop 用量与电费 + Mobile iOS 概览（Light）+ Mobile iOS 设备与工具（Dark）+ `src/ui/` 组件规范

@@ -71,7 +71,7 @@ export function App() {
 mount(() => (
   <Window
     id="main"
-    title="Camp Net Lens"
+    title="CampNetLens"
     titleBar={{
       style: "hidden",
       height: 44,

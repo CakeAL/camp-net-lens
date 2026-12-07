@@ -1,4 +1,4 @@
-# Camp Net Lens 架构重构方案（`ustb-wifi-tools` -> NSH 跨平台架构）
+# CampNetLens 架构重构方案（`ustb-wifi-tools` -> NSH 跨平台架构）
 
 > 本文档定义 `camp-net-lens` 的总体技术架构、分层边界、Bridge 契约、多端（macOS / Windows / iOS / Android）适配矩阵及分阶段实施路线图。  
 > 配套文档：[声明式请求配置规范](./provider-spec.md) · [多平台 UI 页面方案与 Figma 蓝图](./ui-proposals.md) · [开发规范 AGENTS.md](../AGENTS.md)

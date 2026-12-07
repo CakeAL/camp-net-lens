@@ -1,6 +1,6 @@
 {
-  "name": "Camp Net Lens",
-  "id": "io.github.cakeal.camp-net-lens",
+  "name": "CampNetLens",
+  "id": "com.cakeal.campnetlens",
   "version": "2.0.0",
   "build": 1,
   "dependencies": {

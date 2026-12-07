@@ -44,9 +44,9 @@ export function DesktopShell(props: ShellProps) {
   if (desktopAvailable) {
     Menu.setApplicationMenu([
       {
-        label: "Camp Net Lens",
+        label: "CampNetLens",
         submenu: [
-          { label: "关于 Camp Net Lens", onSelect: () => navigateTo("about") },
+          { label: "关于 CampNetLens", onSelect: () => navigateTo("about") },
           { type: "separator" },
           { role: "hide" },
           { role: "hideOthers" },
@@ -193,7 +193,7 @@ export function DesktopShell(props: ShellProps) {
                 style={labelStyle()}
                 accessibilityElementsHidden={collapsed()}
               >
-                Camp Net Lens
+                CampNetLens
               </Text>
             </View>
 

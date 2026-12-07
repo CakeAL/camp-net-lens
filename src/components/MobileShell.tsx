@@ -77,7 +77,7 @@ export function MobileShell(props: ShellProps) {
                   ? "主题与组件画廊"
                   : route === "about"
                     ? "关于与使用技巧"
-                    : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "Camp Net Lens")
+                    : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "CampNetLens")
               }
               headerClass="bg-card text-foreground"
               animation={reduceMotion() || (route !== "gallery" && route !== "about") ? "none" : undefined}

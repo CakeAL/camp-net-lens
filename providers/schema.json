@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/CakeAL/camp-net-lens/providers/schema.json",
-  "title": "Camp Net Lens Declarative Provider Configuration",
+  "title": "CampNetLens Declarative Provider Configuration",
   "type": "object",
   "required": ["meta", "capabilities"],
   "properties": {

@@ -42,13 +42,13 @@ export function AboutPage() {
     <Scroll class="flex-1 bg-transparent" testID="about-page">
       <View class="p-4 gap-4 max-w-4xl w-full self-center">
         <SectionHeader
-          title="关于 Camp Net Lens"
+          title="关于 CampNetLens"
           subtitle={`版本 ${info.version ?? "2.0.0"} · 原生桥接 v${BridgeInfo.version()} · NSH 跨平台重构版`}
         />
 
         {/* App Overview & Updater */}
         <Card
-          title="Camp Net Lens"
+          title="CampNetLens"
           description="更方便地获取 USTB 及多高校校园网每日使用统计、查询双栈流量、管理设备 MAC 与校外 WebVPN 接入，数据仅在本地或您授权的 OneDrive 存储。"
         >
           <View class="gap-2">
