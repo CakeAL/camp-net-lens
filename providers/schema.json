@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CakeAL/camp-net-lens/providers/schema.json",
+  "title": "Camp Net Lens Declarative Provider Configuration",
+  "type": "object",
+  "required": ["meta", "capabilities"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["id", "name", "schema_version"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "short_name": { "type": "string" },
+        "campus_domain": { "type": "string" },
+        "schema_version": { "type": "integer", "const": 1 },
+        "maintainers": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "portal_login": { "type": "boolean" },
+        "self_service": { "type": "boolean" },
+        "webvpn": { "type": "boolean" },
+        "online_devices": { "type": "boolean" },
+        "kick_offline": { "type": "boolean" },
+        "mac_management": { "type": "boolean" },
+        "mac_rename": { "type": "boolean" },
+        "yearly_bill": { "type": "boolean" },
+        "online_logs": { "type": "boolean" },
+        "ammeter": { "type": "boolean" },
+        "speed_test": { "type": "boolean" },
+        "webvpn_translator": { "type": "boolean" },
+        "ip_geo": { "type": "boolean" }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "properties": {
+        "webvpn": {
+          "type": "object",
+          "required": ["engine", "host", "key", "iv", "login_steps"],
+          "properties": {
+            "engine": { "type": "string", "enum": ["wrdvpn_aes_128_cfb"] },
+            "host": { "type": "string", "format": "uri" },
+            "key": { "type": "string", "minLength": 1 },
+            "iv": { "type": "string", "minLength": 1 },
+            "zero_pad": { "type": "boolean" },
+            "save_session_cookie": { "type": "string" },
+            "login_steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/RequestStep" }
+            }
+          }
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "base_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "flows": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "retry": {
+            "type": "object",
+            "properties": {
+              "max_attempts": { "type": "integer", "minimum": 1 },
+              "backoff_ms": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "save_session_cookie_auto": { "type": "boolean" },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/RequestStep" }
+          },
+          "output_map": { "$ref": "#/$defs/OutputMap" }
+        }
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "method": { "type": "string", "enum": ["GET", "POST", "PUT"] },
+          "url": { "type": "string", "minLength": 1 },
+          "transport": { "type": "string", "enum": ["auto", "direct", "webvpn"] },
+          "timeout_ms": { "type": "integer", "minimum": 1 },
+          "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+          "query": { "type": "object", "additionalProperties": { "type": "string" } },
+          "form": { "type": "object", "additionalProperties": { "type": "string" } },
+          "body": { "type": "string" },
+          "extract": { "type": "array", "items": { "$ref": "#/$defs/ExtractRule" } },
+          "assert": { "type": "array", "items": { "$ref": "#/$defs/AssertRule" } },
+          "output_map": { "$ref": "#/$defs/OutputMap" }
+        }
+      }
+    },
+    "utilities": {
+      "type": "object",
+      "properties": {
+        "ammeter": { "type": "object" },
+        "ip_probe": {
+          "type": "object",
+          "properties": {
+            "ipv4_url": { "type": "string", "format": "uri" },
+            "ipv6_url": { "type": "string", "format": "uri" }
+          }
+        },
+        "ip_location": { "type": "object" },
+        "speed_test": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "url"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "url": { "type": "string", "format": "uri" },
+              "network_type": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "format": "uri" }
+    },
+    "guides": {
+      "type": "object",
+      "properties": {
+        "billing_tip": { "type": "string" },
+        "mac_random_hint_video": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "RequestStep": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "when": { "type": "string" },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT"] },
+        "url": { "type": "string" },
+        "race_urls": { "type": "array", "items": { "type": "string" } },
+        "transport": { "type": "string", "enum": ["auto", "direct", "webvpn"] },
+        "no_redirect": { "type": "boolean" },
+        "timeout_ms": { "type": "integer", "minimum": 1 },
+        "delay_before_ms": { "type": "integer", "minimum": 0 },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+        "query": { "type": "object", "additionalProperties": { "type": "string" } },
+        "form": { "type": "object", "additionalProperties": { "type": "string" } },
+        "body": { "type": "string" },
+        "extract": { "type": "array", "items": { "$ref": "#/$defs/ExtractRule" } },
+        "assert": { "type": "array", "items": { "$ref": "#/$defs/AssertRule" } }
+      }
+    },
+    "ExtractRule": {
+      "type": "object",
+      "required": ["var"],
+      "properties": {
+        "var": { "type": "string", "minLength": 1 },
+        "from": {
+          "type": "string",
+          "enum": ["literal", "cookie", "header", "html_attr", "regex", "json_path", "url_query"]
+        },
+        "value": { "type": "string" },
+        "name": { "type": "string" },
+        "first_pair": { "type": "boolean" },
+        "selector": { "type": "string" },
+        "attr": { "type": "string" },
+        "pattern": { "type": "string" },
+        "group": { "type": "integer", "minimum": 0 },
+        "path": { "type": "string" },
+        "parse": { "type": "string" },
+        "source": { "type": "string" },
+        "nth_value": { "type": "integer", "minimum": 0 },
+        "param": { "type": "string" },
+        "required": { "type": "boolean" },
+        "error_code": { "type": "string" }
+      }
+    },
+    "AssertRule": {
+      "type": "object",
+      "properties": {
+        "status_in": { "type": "array", "items": { "type": "integer" } },
+        "body_contains": { "type": "string" },
+        "body_not_contains": { "type": "string" },
+        "body_not_equals": { "type": "string" },
+        "error_code": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "OutputMap": {
+      "type": "object",
+      "properties": {
+        "root": { "type": "string" },
+        "rows_root": { "type": "string" },
+        "row_type": { "type": "string", "enum": ["object", "tuple_array"] },
+        "fields": { "type": "object", "additionalProperties": { "type": "string" } },
+        "summary": { "type": "object", "additionalProperties": { "type": "string" } },
+        "row_fields": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  }
+}
