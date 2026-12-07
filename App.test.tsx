@@ -42,7 +42,7 @@ describe("App shell & reactive stores", () => {
   test("renders mobile shell cleanly on iOS viewport", async () => {
     const app = await open("./App.tsx", { platform: "ios", width: 390, height: 844 });
     await app.waitFor("id:app-root");
-    await app.waitFor("text:总览仪表盘");
+    await app.waitFor("id:overview-page");
     disposeSessionStore();
   });
 });

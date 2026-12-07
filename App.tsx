@@ -3,6 +3,7 @@ import { Window } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { GalleryPage } from "./src/pages/GalleryPage";
+import { OverviewPage } from "./src/pages/OverviewPage";
 import {
   activeProvider,
   activeRoute,
@@ -39,7 +40,7 @@ function PagePlaceholder(props: { title: string; route: AppRoute }) {
 function renderActiveRoute(route: AppRoute) {
   switch (route) {
     case "overview":
-      return <PagePlaceholder title="总览仪表盘" route={route} />;
+      return <OverviewPage />;
     case "analytics":
       return <PagePlaceholder title="流量账单与电费" route={route} />;
     case "devices":
