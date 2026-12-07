@@ -1,5 +1,9 @@
-import { Clipboard, List, Scroll, Text, View, openUrl, signal } from "nsh";
+import { Clipboard, Image, List, Scroll, Text, View, effect, platform, signal } from "nsh";
 import type { JsBoundMac } from "camp-net-native";
+import macOsIosGuideImg from "../../assets/guides/mac-macos-ios.png";
+import androidGuideImg from "../../assets/guides/mac-android.png";
+import windowsGuideImg from "../../assets/guides/mac-windows.png";
+import { AuthRequiredBanner } from "../components/AuthRequiredBanner";
 import {
   activeProvider,
   boundMacsState,
@@ -16,6 +20,7 @@ import {
   Badge,
   Button,
   Card,
+  Collapsible,
   Dialog,
   EmptyState,
   Icon,
@@ -25,43 +30,84 @@ import {
   showToast,
 } from "../ui";
 
-const OS_MAC_GUIDES = [
-  {
-    id: "macos",
-    title: "macOS 关闭私有 Wi-Fi 地址",
-    steps: "系统设置 → Wi-Fi → 校园网“详细信息…” → 私有 Wi-Fi 地址设为“固定”或“关闭”。",
-  },
-  {
-    id: "windows",
-    title: "Windows 固定无线网卡 MAC",
-    steps: "设置 → 网络和 Internet → WLAN → 校园网属性 → 随机硬件地址设为“关”。",
-  },
-  {
-    id: "ios",
-    title: "iOS / iPadOS 关闭随机 MAC",
-    steps: "设置 → 无线局域网 → 点击校园网右侧 (i) → 关闭“私有无线局域网地址”（或选“固定”）。",
-  },
-  {
-    id: "android",
-    title: "Android 切换为设备 MAC",
-    steps: "系统设置 → WLAN → 校园网详情 → 隐私 → 选择“使用设备 MAC”而非随机 MAC。",
-  },
-] as const;
+function normalizeMacHex(mac: string): string {
+  return mac.replace(/[:-]/g, "").trim().toUpperCase();
+}
 
 /**
- * Devices & MAC binding workspace handling desktop NIC MAC probing,
- * graceful mobile privacy fallback, alias renaming, and MAC unbinding.
+ * Devices & MAC binding workspace handling auto-probed (default-collapsed) local NICs,
+ * graceful mobile privacy fallback, bound MAC management, and illustrated OS guides.
  */
 export function DevicesPage() {
   const editingMac = signal<JsBoundMac | null>(null);
   const aliasInput = signal("");
+  const localProbeOpen = signal(false);
+  const guideMacOpen = signal(platform.os === "macos" || platform.os === "ios");
+  const guideAndroidOpen = signal(platform.os === "android");
+  const guideWindowsOpen = signal(platform.os === "windows");
+  const loadedForAuth = signal(false);
 
   const caps = () => activeProvider()?.capabilities;
   const authed = () => sessionSnapshot().authenticated;
 
+  // Automatically probe local NICs on entering DevicesPage (no manual click required).
+  void probeLocalNetworkMacs();
+
+  effect(() => {
+    const isAuthed = authed();
+    if (isAuthed && !loadedForAuth()) {
+      loadedForAuth.set(true);
+      if (caps()?.macManagement) {
+        void loadBoundMacs();
+      }
+    } else if (!isAuthed) {
+      loadedForAuth.set(false);
+    }
+  });
+
+  const localMacSet = () => {
+    const set = new Set<string>();
+    for (const iface of localMacsState()?.interfaces ?? []) {
+      const norm = normalizeMacHex(iface.mac);
+      if (norm && norm !== "000000000000") {
+        set.add(norm);
+      }
+    }
+    return set;
+  };
+
+  const matchedCurrentMac = () => {
+    const local = localMacSet();
+    if (local.size === 0) {
+      return null;
+    }
+    return boundMacsState().find((item) => local.has(normalizeMacHex(item.mac))) ?? null;
+  };
+
+  const isLocalMac = (mac: string) => localMacSet().has(normalizeMacHex(mac));
+
   const copyMac = async (mac: string) => {
     await Clipboard.writeText(mac);
     showToast("已复制 MAC 地址", "success", mac);
+  };
+
+  const unbindCurrentDevice = async () => {
+    const matched = matchedCurrentMac();
+    if (!matched) {
+      showToast(
+        "未匹配到当前设备 MAC",
+        "warning",
+        "可能当前账号未在本机完成过无感知认证。",
+      );
+      return;
+    }
+    const ok = await confirmAlert({
+      title: "一键解绑当前设备",
+      description: `解绑 ${matched.mac} (${matched.alias || "当前设备"}) 会导致本机立即断网，确定继续吗？`,
+    });
+    if (ok) {
+      await unbindBoundMac(matched.mac);
+    }
   };
 
   return (
@@ -69,35 +115,54 @@ export function DevicesPage() {
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="设备与 MAC 地址管理"
-          subtitle="本机网卡硬件探测、自助服务已绑定终端维护与系统防随机 MAC 指南"
+          subtitle="自动探测本机网卡硬件地址、维护自助服务无感知设备列表与各系统固定 MAC 图文指南"
         />
 
-        {/* Local Adapter Probe */}
-        <Card
-          title="本机网卡 MAC 探测"
-          description="桌面端可直接枚举本机网络适配器；移动端受系统隐私策略保护提供手动指引"
+        <If when={!authed()}>
+          <AuthRequiredBanner scopeLabel="已绑定无感知认证设备与改名解绑" />
+        </If>
+
+        {/* Auto-probed Local Adapter Probe (Collapsed by default) */}
+        <Collapsible
+          open={localProbeOpen()}
+          onOpenChange={(o) => localProbeOpen.set(o)}
+          testID="collapsible-local-macs"
+          title="当前设备 MAC 地址（仅供参考）"
+          subtitle={
+            localMacsState()?.supported === false
+              ? "移动端系统限制读取硬件 MAC，请展开查看系统查询提示"
+              : `已自动探测 ${localMacsState()?.interfaces.length ?? 0} 个本机网络接口（点击展开详情）`
+          }
           headerRight={
-            <Button
-              size="sm"
-              variant="outline"
-              label="探测本机网卡"
-              busy={isToolsLoading()}
-              testID="btn-probe-local-macs"
-              onPress={() => void probeLocalNetworkMacs()}
-            >
-              <Icon name="search" size={14} tone="foreground" />
-            </Button>
+            <View class="flex-row items-center gap-2">
+              <If when={authed()}>
+                <Badge
+                  label={
+                    matchedCurrentMac()
+                      ? "当前设备已绑定"
+                      : isToolsLoading()
+                        ? "探测中"
+                        : "当前设备未绑定"
+                  }
+                  variant={matchedCurrentMac() ? "success" : "outline"}
+                />
+              </If>
+              <Button
+                size="sm"
+                variant="ghost"
+                accessibilityLabel="重新探测本机网卡"
+                busy={isToolsLoading()}
+                testID="btn-probe-local-macs"
+                onPress={() => void probeLocalNetworkMacs()}
+              >
+                <Icon name="refresh-cw" size={14} tone="muted" />
+              </Button>
+            </View>
           }
         >
           <If
             when={Boolean(localMacsState())}
-            else={
-              <EmptyState
-                icon="laptop"
-                title="点击右上角探测本机物理地址"
-                description="快速复制电脑有线或无线网卡 MAC，便于填写无感知认证绑定。"
-              />
-            }
+            else={<Text class="text-xs text-muted-foreground">正在探测本机网络接口...</Text>}
           >
             <If
               when={Boolean(localMacsState()?.supported)}
@@ -111,9 +176,12 @@ export function DevicesPage() {
               }
             >
               <View class="gap-2">
+                <Text class="text-xs text-muted-foreground">
+                  提示：通常 macOS 上 "en0"、Windows 上 "WLAN" 为无线网卡。解绑当前在用网卡 MAC 将导致立即断网（相当于注销）。
+                </Text>
                 <Each of={localMacsState()?.interfaces ?? []}>
                   {(iface) => (
-                    <View class="flex-row flex-wrap items-center justify-between gap-2 p-3 rounded-(--radius) border border-border bg-background/60">
+                    <View class="flex-row flex-wrap items-center justify-between gap-2 p-2.5 rounded-(--radius) border border-border bg-background/60">
                       <View class="flex-1 gap-0.5">
                         <Text class="text-sm font-medium text-foreground">{iface().name}</Text>
                         <Text class="text-xs text-muted-foreground">
@@ -136,24 +204,34 @@ export function DevicesPage() {
               </View>
             </If>
           </If>
-        </Card>
+        </Collapsible>
 
         {/* Bound MAC Management */}
         <If when={Boolean(caps()?.macManagement)}>
           <Card
             title="已绑定无感知认证设备"
-            description="支持修改终端备注与解绑失效的随机 MAC"
+            description="高亮行代表匹配到本机网卡；支持修改终端备注、解绑失效随机 MAC 或一键注销本机"
             headerRight={
-              <Button
-                size="sm"
-                label="刷新列表"
-                busy={isAnalyticsLoading()}
-                disabled={!authed()}
-                testID="btn-refresh-macs"
-                onPress={() => void loadBoundMacs()}
-              >
-                <Icon name="refresh-cw" size={14} tone="primary-foreground" />
-              </Button>
+              <View class="flex-row flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  label="一键解绑当前设备"
+                  disabled={!authed()}
+                  testID="btn-unbind-current"
+                  onPress={() => void unbindCurrentDevice()}
+                />
+                <Button
+                  size="sm"
+                  label="刷新列表"
+                  busy={isAnalyticsLoading()}
+                  disabled={!authed()}
+                  testID="btn-refresh-macs"
+                  onPress={() => void loadBoundMacs()}
+                >
+                  <Icon name="refresh-cw" size={14} tone="primary-foreground" />
+                </Button>
+              </View>
             }
           >
             <If
@@ -162,7 +240,11 @@ export function DevicesPage() {
                 <EmptyState
                   icon="laptop"
                   title={authed() ? "暂无已绑定 MAC 设备" : "请先登录校园网自助服务"}
-                  description="点击右上角刷新列表以拉取自助服务后台已绑定的终端。"
+                  description={
+                    authed()
+                      ? "点击右上角刷新列表以拉取自助服务后台已绑定的终端。"
+                      : "登录后将自动拉取您名下所有已绑定的无感知认证设备。"
+                  }
                 />
               }
             >
@@ -172,9 +254,13 @@ export function DevicesPage() {
                 class="h-72"
               >
                 {(item) => (
-                  <View class="py-3 px-1 border-b border-border flex-row flex-wrap items-center justify-between gap-2">
+                  <View
+                    class={`py-3 px-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
+                      isLocalMac(item().mac) ? "bg-accent/50 border-l-2 border-l-primary" : ""
+                    }`}
+                  >
                     <View class="flex-1 min-w-52 gap-0.5">
-                      <View class="flex-row items-center gap-2">
+                      <View class="flex-row flex-wrap items-center gap-2">
                         <Text class="text-sm font-medium text-foreground">
                           {item().alias || item().deviceType || item().mac}
                         </Text>
@@ -182,6 +268,9 @@ export function DevicesPage() {
                           label={item().online ? "在线" : "离线"}
                           variant={item().online ? "success" : "outline"}
                         />
+                        <If when={isLocalMac(item().mac)}>
+                          <Badge label="本机" variant="primary" />
+                        </If>
                         <If when={item().isDumb}>
                           <Badge label="哑终端" variant="neutral" />
                         </If>
@@ -197,6 +286,7 @@ export function DevicesPage() {
                           size="sm"
                           variant="outline"
                           label="改名"
+                          disabled={!authed()}
                           onPress={() => {
                             editingMac.set(item());
                             aliasInput.set(item().alias);
@@ -209,6 +299,7 @@ export function DevicesPage() {
                         size="sm"
                         variant="ghost"
                         label="解绑"
+                        disabled={!authed()}
                         onPress={async () => {
                           const ok = await confirmAlert({
                             title: "解绑设备 MAC",
@@ -229,30 +320,50 @@ export function DevicesPage() {
           </Card>
         </If>
 
-        {/* Fixed MAC OS Guides */}
+        {/* Fixed MAC OS Guides with Illustrated Screenshots */}
         <Card
           title="各系统关闭随机 MAC 指南"
-          description="开启随机/私有 MAC 会导致每次重连占用新的绑定名额，建议对校园网 SSID 使用固定物理地址"
-          headerRight={
-            <Button
-              size="sm"
-              variant="outline"
-              label="常见教程"
-              onPress={() => void openUrl("https://www.bilibili.com/video/av792486473/")}
-            >
-              <Icon name="external-link" size={14} tone="foreground" />
-            </Button>
-          }
+          description="开启随机/私有 MAC 会导致每次重连占用新的绑定名额甚至顶掉原有设备，建议对校园网 SSID 使用固定物理地址"
         >
           <View class="gap-2.5">
-            <Each of={[...OS_MAC_GUIDES]}>
-              {(guide) => (
-                <View class="p-3 rounded-(--radius) border border-border bg-muted/30 gap-1">
-                  <Text class="text-sm font-medium text-foreground">{guide().title}</Text>
-                  <Text class="text-xs text-muted-foreground">{guide().steps}</Text>
-                </View>
-              )}
-            </Each>
+            <Collapsible
+              open={guideMacOpen()}
+              onOpenChange={(o) => guideMacOpen.set(o)}
+              testID="guide-macos-ios"
+              title="macOS / iOS 关闭私有 Wi-Fi 地址"
+              subtitle="系统设置 → Wi-Fi → 校园网“详细信息…” → 将私有无线局域网地址设为“关闭”（或“固定”）"
+            >
+              <Image
+                src={macOsIosGuideImg}
+                class="w-full max-w-lg h-64 object-contain rounded-lg border border-border bg-muted/20"
+              />
+            </Collapsible>
+
+            <Collapsible
+              open={guideAndroidOpen()}
+              onOpenChange={(o) => guideAndroidOpen.set(o)}
+              testID="guide-android"
+              title="安卓 / 鸿蒙设备固定 MAC 地址方法"
+              subtitle="WLAN 详情 → 隐私 → 选择“使用设备 MAC 地址”而非随机 MAC"
+            >
+              <Image
+                src={androidGuideImg}
+                class="w-full max-w-sm h-72 object-contain rounded-lg border border-border bg-muted/20"
+              />
+            </Collapsible>
+
+            <Collapsible
+              open={guideWindowsOpen()}
+              onOpenChange={(o) => guideWindowsOpen.set(o)}
+              testID="guide-windows"
+              title="Windows 设备固定 MAC 地址方法"
+              subtitle="设置 → 网络和 Internet → WLAN → 校园网属性 → 随机硬件地址 → 关"
+            >
+              <Image
+                src={windowsGuideImg}
+                class="w-full max-w-lg h-64 object-contain rounded-lg border border-border bg-muted/20"
+              />
+            </Collapsible>
           </View>
         </Card>
 
