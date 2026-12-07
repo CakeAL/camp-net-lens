@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "camp-net-native",
+      "version": "0.1.0",
+      "path": "ext/camp-net-native",
+      "module": "camp-net-native"
+    }
+  ]
+}

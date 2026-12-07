@@ -1,0 +1,25 @@
+[package]
+name = "camp-net-engine"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+aes.workspace = true
+base64.workspace = true
+camp-net-core = { path = "../camp-net-core" }
+cfb-mode.workspace = true
+hex.workspace = true
+md5.workspace = true
+rand.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+scraper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+toml.workspace = true
+url.workspace = true
