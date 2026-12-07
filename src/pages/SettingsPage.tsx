@@ -104,7 +104,7 @@ export function SettingsPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-background" testID="settings-page">
+    <Scroll class="flex-1 bg-transparent" testID="settings-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="配置与主题中心"

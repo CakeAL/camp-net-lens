@@ -25,7 +25,9 @@ const DEFAULT_SETTINGS: JsAppSettings = {
   backgroundBlur: 0,
   sidebarCollapsed: false,
   autoLoginPortal: false,
+  autoLoginSelfService: false,
   useWebvpnFallback: true,
+  windowVibrancy: true,
 };
 
 const settingsSignal = signal<JsAppSettings>(DEFAULT_SETTINGS);

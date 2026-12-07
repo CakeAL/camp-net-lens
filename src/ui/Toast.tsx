@@ -83,7 +83,7 @@ function toneBorderClass(tone: ToastTone): string {
 export function AppToastViewport() {
   return (
     <If when={visibleToasts().length > 0}>
-      <Overlay class="justify-start items-end p-4" style={{ pointerEvents: "box-none" }}>
+      <Overlay class="inset-0 items-end justify-start pt-14 pr-4" style={{ pointerEvents: "box-none" }}>
         <ToastStack
           placement="topRight"
           class="w-80"

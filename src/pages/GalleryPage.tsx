@@ -47,7 +47,7 @@ export function GalleryPage() {
   ];
 
   return (
-    <Scroll class="flex-1 bg-background">
+    <Scroll class="flex-1 bg-transparent">
       <View class="p-4 gap-4 max-w-4xl w-full self-center">
         <SectionHeader
           title="组件与主题画廊"

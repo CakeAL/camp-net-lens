@@ -42,7 +42,7 @@ export function ToolsPage() {
   const activeSiteUrl = () => selectedSiteUrl() || sites()[0]?.url || "";
 
   return (
-    <Scroll class="flex-1 bg-background" testID="tools-page">
+    <Scroll class="flex-1 bg-transparent" testID="tools-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="网络工具箱"

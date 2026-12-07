@@ -1,5 +1,7 @@
 export { Button, type AppButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
 export { Card, type CardProps } from "./Card";
+export { Collapsible, type CollapsibleProps } from "./Collapsible";
+export { DatePicker, type AppDatePickerProps, type DatePickerValue, type DateRangePreset } from "./DatePicker";
 export { Input, type InputProps } from "./Input";
 export { Select, type AppSelectProps } from "./Select";
 export { Switch, type SwitchProps } from "./Switch";
@@ -21,11 +23,14 @@ export {
   BarChart,
   HeatmapChart,
   LineChart,
+  MultiLineChart,
   type BarChartProps,
   type ChartDatum,
   type HeatmapCellDatum,
   type HeatmapChartProps,
   type LineChartProps,
+  type MultiLineChartProps,
+  type MultiSeriesRow,
 } from "./Chart";
 export { ProgressRing, type ProgressRingProps } from "./ProgressRing";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";

@@ -119,10 +119,12 @@
 | 复制按钮确认态 | 图标交换 (`Copy` <-> `Check`) | `base` (`240ms`) 缩放交叉切换 | 即时切换图标 |
 | WebVPN 双向链接实时转换 | 无动效（输入即时同步） | 无额外动画，保证输入零延迟 | 无动效 |
 
-### 4.6 设置页（`SettingsPage.tsx`）
+### 4.6 设置页与关于页（`SettingsPage.tsx` & `AboutPage.tsx`）
 
 | 状态变化 | 动效工具 | Motion Token / 参数 | 减弱动态效果 |
 | :--- | :--- | :--- | :--- |
 | 主题色 / 浅深色实时预览切换 | NSH 原生主题重绘 | `instant` (`120ms`) 色彩原生过渡 | 即时切换 |
+| 窗口半透明材质切换 | NSH `<Window transparent backdrop>` | 即时原生材质切换（macOS `sidebar` / Windows `window`） | 无动效 |
 | 导入高校配置结果横幅 | `Motion` | `fast` (`180ms`) 滑入 | 即时显示 |
-| 排查 Tips 折叠项展开 | `LayoutAnimation` | `base` (`240ms`) | 即时展开 |
+| 排查 Tips / 赞助与社交二维码折叠 | `nsh/base` `Collapsible` `reveal` | `Collapsible` 原生高度弹簧展开（180ms 临界阻尼） | `reveal={!reduceMotion()}` 即时展开 |
+| 日期与范围选择弹窗 | `nsh/base` `DatePicker` | 桌面端悬浮日历、移动端底部 Sheet 原生过渡 | 即时开关 |

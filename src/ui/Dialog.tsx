@@ -7,13 +7,14 @@ export interface DialogProps {
   open: boolean;
   title: string;
   description?: string;
+  size?: "md" | "lg";
   testID?: string;
   onOpenChange: (open: boolean) => void;
   footer?: JSX.Element;
   children?: JSX.Element;
 }
 
-/** Modal dialog wrapper over `nsh/base` `Dialog`. */
+/** Centered modal dialog wrapper over `nsh/base` `Dialog`. */
 export function Dialog(props: DialogProps) {
   return (
     <BaseDialog
@@ -24,8 +25,8 @@ export function Dialog(props: DialogProps) {
       closeOnEscape={true}
       closeOnBackdropPress={true}
       onOpenChange={(ev) => props.onOpenChange(ev.open)}
-      backdropClass="flex-1 bg-foreground/25 items-center justify-center p-4"
-      class="w-full max-w-md bg-popover border border-border rounded-xl p-5 gap-4 shadow-lg"
+      backdropClass="bg-foreground/30"
+      class={`m-auto ${props.size === "lg" ? "w-[560px] max-w-[94%]" : "w-[440px] max-w-[92%]"} bg-popover border border-border rounded-xl p-5 gap-4 shadow-lg`}
     >
       <View class="flex-row items-start justify-between gap-3">
         <View class="flex-1 gap-1">

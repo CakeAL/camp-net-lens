@@ -78,7 +78,7 @@ export function OverviewPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-background" testID="overview-page">
+    <Scroll class="flex-1 bg-transparent" testID="overview-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <If when={snap().authenticated && Boolean(dash())} else={<LoginCard />}>
           <View class="gap-4">

@@ -65,7 +65,7 @@ export function DevicesPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-background" testID="devices-page">
+    <Scroll class="flex-1 bg-transparent" testID="devices-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="设备与 MAC 地址管理"

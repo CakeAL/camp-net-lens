@@ -1,4 +1,4 @@
-import { Image, View, Text, keymap, type JSX } from "nsh";
+import { Image, View, Text, keymap, platform, type JSX } from "nsh";
 import {
   Menu,
   isAvailable as desktopAvailable,
@@ -30,6 +30,30 @@ export function DesktopShell(props: ShellProps) {
   if (desktopAvailable) {
     Menu.setApplicationMenu([
       {
+        label: "Camp Net Lens",
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "showAll" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      },
+      {
+        label: "编辑",
+        submenu: [
+          { role: "undo" },
+          { role: "redo" },
+          { type: "separator" },
+          { role: "cut" },
+          { role: "copy" },
+          { role: "paste" },
+          { role: "selectAll" },
+        ],
+      },
+      {
         label: "视图",
         submenu: [
           {
@@ -46,6 +70,16 @@ export function DesktopShell(props: ShellProps) {
               void updateSettings({ sidebarCollapsed: !appSettings().sidebarCollapsed });
             },
           },
+        ],
+      },
+      {
+        label: "窗口",
+        submenu: [
+          { role: "minimize" },
+          { role: "zoom" },
+          { role: "toggleFullScreen" },
+          { type: "separator" },
+          { role: "close" },
         ],
       },
     ]);
@@ -67,9 +101,18 @@ export function DesktopShell(props: ShellProps) {
   const bar = () => titleBar();
   const snap = () => sessionSnapshot();
   const provider = () => activeProvider();
+  const translucent = () =>
+    (platform.os === "macos" || platform.os === "windows") && appSettings().windowVibrancy;
+  const headerHeight = () => Math.max(44, bar().height || 44);
+  const sidebarWidth = () =>
+    collapsed()
+      ? platform.os === "macos"
+        ? Math.max(88, Math.ceil((bar().left || 72) + 12))
+        : 68
+      : 232;
 
   return (
-    <View class="flex-1 bg-background relative">
+    <View class={translucent() ? "flex-1 bg-transparent relative" : "flex-1 bg-background relative"}>
       <If when={Boolean(appSettings().backgroundImagePath)}>
         <Image
           src={appSettings().backgroundImagePath}
@@ -81,17 +124,19 @@ export function DesktopShell(props: ShellProps) {
       <View class="flex-1 flex-row">
         {/* Left Navigation Sidebar */}
         <View
-          class="bg-sidebar border-r border-sidebar-border justify-between py-2 transition-all motion-reduce:transition-none"
-          style={{ width: collapsed() ? 68 : 232 }}
+          class={`${
+            translucent() ? "bg-sidebar/55" : "bg-sidebar"
+          } border-r border-sidebar-border justify-between pb-2 transition-all motion-reduce:transition-none`}
+          style={{ width: sidebarWidth() }}
         >
           <View class="gap-2">
             {/* Titlebar drag zone matching macOS traffic lights / Windows controls */}
             <View
               desktop={{ windowDrag: true }}
-              class="flex-row items-center justify-between px-3"
+              class="flex-row items-center justify-between pr-3 border-b border-sidebar-border/60"
               style={{
-                height: Math.max(40, bar().height || 40),
-                paddingLeft: Math.max(12, bar().left),
+                height: headerHeight(),
+                paddingLeft: Math.max(14, bar().left > 0 ? bar().left + 8 : 14),
               }}
             >
               <If when={!collapsed()}>
@@ -175,13 +220,15 @@ export function DesktopShell(props: ShellProps) {
         </View>
 
         {/* Main Content Workspace */}
-        <View class="flex-1 bg-background/95">
+        <View class={translucent() ? "flex-1 bg-background/78" : "flex-1 bg-background/95"}>
           {/* Top Bar */}
           <View
             desktop={{ windowDrag: true }}
-            class="border-b border-border px-4 flex-row items-center justify-between gap-3 bg-card/85"
+            class={`border-b border-border px-4 flex-row items-center justify-between gap-3 ${
+              translucent() ? "bg-card/65" : "bg-card/90"
+            }`}
             style={{
-              height: Math.max(44, bar().height || 44),
+              height: headerHeight(),
               paddingRight: Math.max(16, bar().right),
             }}
           >

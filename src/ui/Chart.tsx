@@ -187,3 +187,95 @@ export function HeatmapChart(props: HeatmapChartProps) {
     </View>
   );
 }
+
+export interface MultiSeriesRow {
+  label: string;
+  s1: number;
+  s2: number;
+  s3: number;
+  s4: number;
+}
+
+export interface MultiLineChartProps {
+  data: MultiSeriesRow[];
+  seriesLabels: readonly [string, string, string, string];
+  unit?: string;
+  height?: number;
+  accessibilityLabel?: string;
+}
+
+/** Multi-series 4-line traffic trend chart built on `nsh/base/plot`. */
+export function MultiLineChart(props: MultiLineChartProps) {
+  const hovered = signal<number | null>(null);
+  const unit = () => props.unit ?? " MB";
+
+  return (
+    <View class="gap-2">
+      <View class="flex-row flex-wrap items-center gap-3 px-1">
+        <View class="flex-row items-center gap-1.5">
+          <View class="w-2.5 h-2.5 rounded-full bg-chart-2" />
+          <Text class="text-xs text-muted-foreground">{props.seriesLabels[0]}</Text>
+        </View>
+        <View class="flex-row items-center gap-1.5">
+          <View class="w-2.5 h-2.5 rounded-full bg-chart-3" />
+          <Text class="text-xs text-muted-foreground">{props.seriesLabels[1]}</Text>
+        </View>
+        <View class="flex-row items-center gap-1.5">
+          <View class="w-2.5 h-2.5 rounded-full bg-chart-4" />
+          <Text class="text-xs text-muted-foreground">{props.seriesLabels[2]}</Text>
+        </View>
+        <View class="flex-row items-center gap-1.5">
+          <View class="w-2.5 h-2.5 rounded-full bg-chart-5" />
+          <Text class="text-xs text-muted-foreground">{props.seriesLabels[3]}</Text>
+        </View>
+      </View>
+
+      <Plot
+        data={props.data}
+        y="s1"
+        xScale={{ type: "point" }}
+        yScale={{ type: "linear" }}
+        motion={chartMotion()}
+        style={{ height: props.height ?? 260 }}
+        class="pl-11 pr-3 pt-2 pb-6"
+        accessibilityLabel={props.accessibilityLabel ?? "月度分日流量折线图"}
+        crossLineClass="w-px bg-border"
+        onHoverChange={(ev) => hovered.set(ev.index)}
+        tooltipContent={
+          <If when={hovered() !== null && Boolean(props.data[hovered()!])}>
+            <View class="bg-popover border border-border rounded-md px-2.5 py-1.5 shadow-sm gap-0.5">
+              <Text class="text-xs font-semibold text-popover-foreground">
+                {props.data[hovered()!]?.label ?? ""}
+              </Text>
+              <Text class="text-[11px] text-muted-foreground">
+                {`${props.seriesLabels[0]}: ${Math.round(props.data[hovered()!]?.s1 ?? 0)}${unit()} · ${props.seriesLabels[1]}: ${Math.round(props.data[hovered()!]?.s2 ?? 0)}${unit()}`}
+              </Text>
+              <Text class="text-[11px] text-muted-foreground">
+                {`${props.seriesLabels[2]}: ${Math.round(props.data[hovered()!]?.s3 ?? 0)}${unit()} · ${props.seriesLabels[3]}: ${Math.round(props.data[hovered()!]?.s4 ?? 0)}${unit()}`}
+              </Text>
+            </View>
+          </If>
+        }
+      >
+        <Grid style={{ stroke: token("border") }} />
+        <PlotAxis
+          placement="left"
+          ticks={4}
+          labelClass="text-[10px] text-muted-foreground pr-1"
+          lineClass="w-px bg-border"
+        />
+        <PlotAxis
+          placement="bottom"
+          ticks={Math.min(8, Math.max(2, props.data.length))}
+          format={(idx) => props.data[Math.round(idx)]?.label ?? ""}
+          labelClass="text-[10px] text-muted-foreground pt-1"
+          lineClass="h-px bg-border"
+        />
+        <Line y="s1" curve="natural" dot={false} style={{ stroke: token("chart-2"), strokeWidth: 2 }} />
+        <Line y="s2" curve="natural" dot={false} style={{ stroke: token("chart-3"), strokeWidth: 2 }} />
+        <Line y="s3" curve="natural" dot={false} style={{ stroke: token("chart-4"), strokeWidth: 2 }} />
+        <Line y="s4" curve="natural" dot={false} style={{ stroke: token("chart-5"), strokeWidth: 2 }} />
+      </Plot>
+    </View>
+  );
+}

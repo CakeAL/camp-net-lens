@@ -83,7 +83,7 @@ export function AnalyticsPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-background" testID="analytics-page">
+    <Scroll class="flex-1 bg-transparent" testID="analytics-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="流量账单与宿舍电费"

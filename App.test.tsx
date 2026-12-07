@@ -10,6 +10,10 @@ describe("App shell & reactive stores", () => {
       totalCostMoney: 2.0,
       totalTimeMin: 60,
       totalFlowMb: 512,
+      ipv4DownMb: 100,
+      ipv4UpMb: 12,
+      ipv6DownMb: 300,
+      ipv6UpMb: 100,
       entries: [
         {
           id: "1",

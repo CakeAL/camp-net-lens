@@ -1,5 +1,5 @@
 import { View, mount, platform } from "nsh";
-import { Window } from "nsh/desktop";
+import { Window, type Backdrop } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { AnalyticsPage } from "./src/pages/AnalyticsPage";
@@ -9,6 +9,7 @@ import { OverviewPage } from "./src/pages/OverviewPage";
 import { SettingsPage } from "./src/pages/SettingsPage";
 import { ToolsPage } from "./src/pages/ToolsPage";
 import {
+  appSettings,
   bootstrapAppSettings,
   ensureSession,
   type AppRoute,
@@ -32,12 +33,20 @@ function renderActiveRoute(route: AppRoute) {
   }
 }
 
+const supportsNativeBackdrop = platform.os === "macos" || platform.os === "windows";
+const translucencyEnabled = () => supportsNativeBackdrop && appSettings().windowVibrancy;
+const windowBackdrop = (): Backdrop =>
+  !translucencyEnabled() ? "none" : platform.os === "macos" ? "sidebar" : "window";
+
 export function App() {
   ensureSession();
   void bootstrapAppSettings();
 
   return (
-    <View class="flex-1 bg-background" testID="app-root">
+    <View
+      class={translucencyEnabled() ? "flex-1 bg-transparent" : "flex-1 bg-background"}
+      testID="app-root"
+    >
       <If
         when={platform.desktop}
         else={<MobileShell renderPage={(r) => renderActiveRoute(r)} />}
@@ -53,7 +62,9 @@ mount(() => (
   <Window
     id="main"
     title="Camp Net Lens"
-    titleBar={{ style: "hidden", height: 42 }}
+    titleBar={{ style: "hidden", height: 44 }}
+    transparent={translucencyEnabled()}
+    backdrop={windowBackdrop()}
     defaultSize={{ width: 1120, height: 740 }}
     minSize={{ width: 780, height: 520 }}
   >
