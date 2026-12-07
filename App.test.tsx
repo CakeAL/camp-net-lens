@@ -1,7 +1,20 @@
 import { describe, expect, open, test } from "nsh/test";
-import { buildNineMetricHeatmap, disposeSessionStore } from "./src/store";
+import {
+  buildNineMetricHeatmap,
+  disposeSessionStore,
+  formatLocalDateTime,
+  normalizeDateText,
+} from "./src/store";
 
 describe("App shell & reactive stores", () => {
+  test("formats timestamps and date strings in YYYY-MM-DD format", () => {
+    const sample = new Date(2026, 11, 7, 9, 5, 3).getTime();
+    expect(formatLocalDateTime(sample)).toBe("2026-12-07 09:05:03");
+    expect(formatLocalDateTime(0)).toBe("--");
+    expect(normalizeDateText("2026/1/5 12:30:00")).toBe("2026-01-05 12:30:00");
+    expect(normalizeDateText("2026.9.2")).toBe("2026-09-02");
+  });
+
   test("aggregates online logs into 9-metric x 7-day heatmap matrix", () => {
     const matrix = buildNineMetricHeatmap({
       startDate: "2026-12-01",

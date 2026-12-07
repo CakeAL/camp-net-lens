@@ -38,6 +38,45 @@ export function todayLocalIso(): string {
   return formatLocalDateIso(new Date());
 }
 
+/** Formats epoch milliseconds in local `HH:mm:ss`, or empty string when unset. */
+export function formatLocalTime(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return "";
+  }
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) {
+    return "";
+  }
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+/** Formats epoch milliseconds in local `YYYY-MM-DD HH:mm:ss`, or `"--"` when unset. */
+export function formatLocalDateTime(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return "--";
+  }
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) {
+    return "--";
+  }
+  return `${formatLocalDateIso(d)} ${formatLocalTime(ms)}`;
+}
+
+/** Normalizes any `YYYY/M/D`, `YYYY.M.D`, or unpadded `YYYY-M-D` substrings to `YYYY-MM-DD`. */
+export function normalizeDateText(raw: string): string {
+  if (!raw) {
+    return "";
+  }
+  return raw.replace(
+    /\b(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})\b/g,
+    (_m, y: string, m: string, d: string) =>
+      `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+  );
+}
+
 /** Returns a local date `days` days ago (`YYYY-MM-DD`). */
 export function daysAgoLocalIso(days: number): string {
   const d = new Date();

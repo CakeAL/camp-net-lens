@@ -11,6 +11,7 @@ import {
   isToolsLoading,
   loadBoundMacs,
   localMacsState,
+  normalizeDateText,
   probeLocalNetworkMacs,
   renameBoundMac,
   sessionSnapshot,
@@ -276,7 +277,7 @@ export function DevicesPage() {
                         </If>
                       </View>
                       <Text class="text-xs text-muted-foreground">
-                        {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${item().lastLogin || "--"})`}
+                        {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${normalizeDateText(item().lastLogin) || "--"})`}
                       </Text>
                     </View>
 

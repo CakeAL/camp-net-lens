@@ -10,6 +10,8 @@ import {
   electricLedgerState,
   extractBucketMetric,
   formatLocalDateIso,
+  formatLocalDateTime,
+  formatLocalTime,
   isAnalyticsLoading,
   loadElectricLedgerCache,
   loadMonthlyLogs,
@@ -17,6 +19,7 @@ import {
   loadYearlyBill,
   monthBounds,
   monthlyLogsState,
+  normalizeDateText,
   onlineLogsState,
   queryAndRecordAmmeter,
   sessionSnapshot,
@@ -646,7 +649,19 @@ export function AnalyticsPage() {
                     <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
                       <View class="flex-1 gap-0.5">
                         <Text class="text-xs font-medium text-foreground">
-                          {`${new Date(entry().loginTimeMs).toLocaleString()} → ${new Date(entry().logoutTimeMs || entry().loginTimeMs).toLocaleTimeString()}`}
+                          {(() => {
+                            const startMs = entry().loginTimeMs;
+                            const endMs = entry().logoutTimeMs || startMs;
+                            if (!startMs || startMs <= 0) {
+                              return "--";
+                            }
+                            const sameDay =
+                              formatLocalDateIso(new Date(startMs)) ===
+                              formatLocalDateIso(new Date(endMs));
+                            return `${formatLocalDateTime(startMs)} → ${
+                              sameDay ? formatLocalTime(endMs) : formatLocalDateTime(endMs)
+                            }`;
+                          })()}
                         </Text>
                         <Text class="text-[11px] text-muted-foreground">
                           {`IPv4: ${entry().ipv4Addr || "--"} (${formatFlowMb(entry().ipv4DownMb)}⬇/${formatFlowMb(entry().ipv4UpMb)}⬆) · IPv6: ${entry().ipv6Addr || "--"}`}
@@ -842,7 +857,9 @@ export function AnalyticsPage() {
                 >
                   {(r) => (
                     <View class="py-2 px-1 border-b border-border flex-row items-center justify-between">
-                      <Text class="text-xs font-medium text-foreground">{r().date}</Text>
+                      <Text class="text-xs font-medium text-foreground">
+                        {normalizeDateText(r().date) || "--"}
+                      </Text>
                       <Text class="text-xs text-muted-foreground">
                         {`余 ${r().remainKwh.toFixed(1)} 度 · 日均 ${r().dailyAverageKwh.toFixed(2)} 度`}
                       </Text>

@@ -4,11 +4,13 @@ import { LoginCard } from "../components/LoginCard";
 import {
   activeAccount,
   activeProvider,
+  formatLocalDateTime,
   isPortalBusy,
   kickOnlineDevice,
   loginCampusPortal,
   logoutSession,
   navigateTo,
+  normalizeDateText,
   refreshDashboard,
   sessionSnapshot,
 } from "../store";
@@ -44,10 +46,7 @@ function formatDurationSec(sec: number): string {
 }
 
 function formatTimestampMs(ms: number): string {
-  if (!ms || ms <= 0) {
-    return "--";
-  }
-  return new Date(ms).toLocaleString();
+  return formatLocalDateTime(ms);
 }
 
 /**
@@ -165,7 +164,7 @@ export function OverviewPage() {
                     {`¥ ${(dash()?.leftMoney ?? 0).toFixed(2)}`}
                   </Text>
                   <Text class="text-xs text-muted-foreground">
-                    {`套餐截止: ${dash()?.invalidDateLabel || "长期有效"}`}
+                    {`套餐截止: ${dash()?.invalidDateLabel ? normalizeDateText(dash()!.invalidDateLabel) : "长期有效"}`}
                   </Text>
                   <If when={Boolean(activeProvider()?.billingTip)}>
                     <Text class="text-[11px] text-muted-foreground">

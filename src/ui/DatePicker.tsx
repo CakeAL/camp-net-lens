@@ -112,6 +112,7 @@ export function DatePicker(props: AppDatePickerProps) {
         value={props.value}
         range={Boolean(props.range)}
         presets={props.presets}
+        dateFormat="%Y-%m-%d"
         firstDayOfWeek={0}
         disabled={Boolean(props.disabled)}
         accessibilityLabel={props.label ?? "选择日期"}
