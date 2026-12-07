@@ -7,13 +7,21 @@ import {
   type JsYearlyBill,
 } from "camp-net-native";
 import { showToast, type HeatmapCellDatum } from "../ui";
-import { ensureSession } from "./sessionStore";
+import { ensureSession, registerLogoutHook } from "./sessionStore";
 
 const yearlyBillSignal = signal<JsYearlyBill | null>(null);
 const onlineLogsSignal = signal<JsOnlineLogPage | null>(null);
 const electricLedgerSignal = signal<JsElectricLedger | null>(null);
 const boundMacsSignal = signal<JsBoundMac[]>([]);
 const analyticsLoadingSignal = signal(false);
+
+export function clearAnalyticsCache(): void {
+  yearlyBillSignal.set(null);
+  onlineLogsSignal.set(null);
+  boundMacsSignal.set([]);
+}
+
+registerLogoutHook(clearAnalyticsCache);
 
 export function yearlyBillState(): JsYearlyBill | null {
   return yearlyBillSignal();

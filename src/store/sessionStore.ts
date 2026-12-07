@@ -24,6 +24,15 @@ let unlistenState: (() => void) | null = null;
 const snapshotSignal = signal<JsSessionSnapshot>(EMPTY_SNAPSHOT);
 const activeProviderSignal = signal<JsProviderSummary | null>(null);
 const portalBusySignal = signal(false);
+const campusReachableSignal = signal<boolean | null>(null);
+const campusProbingSignal = signal(false);
+const logoutHooks: Array<() => void> = [];
+
+export function registerLogoutHook(fn: () => void): void {
+  if (!logoutHooks.includes(fn)) {
+    logoutHooks.push(fn);
+  }
+}
 
 export function ensureSession(providerId?: string, dataDir?: string): CampusSession {
   if (!sessionInstance) {
@@ -48,6 +57,8 @@ export function disposeSessionStore(): void {
   }
   snapshotSignal.set(EMPTY_SNAPSHOT);
   activeProviderSignal.set(null);
+  campusReachableSignal.set(null);
+  campusProbingSignal.set(false);
 }
 
 export function sessionSnapshot(): JsSessionSnapshot {
@@ -60,6 +71,29 @@ export function activeProvider(): JsProviderSummary | null {
 
 export function isPortalBusy(): boolean {
   return portalBusySignal();
+}
+
+export function campusReachable(): boolean | null {
+  return campusReachableSignal();
+}
+
+export function isCampusProbing(): boolean {
+  return campusProbingSignal();
+}
+
+export async function probeCampusNetwork(): Promise<boolean> {
+  const s = ensureSession();
+  campusProbingSignal.set(true);
+  try {
+    const ok = await s.checkCampusReachable();
+    campusReachableSignal.set(ok);
+    return ok;
+  } catch {
+    campusReachableSignal.set(false);
+    return false;
+  } finally {
+    campusProbingSignal.set(false);
+  }
 }
 
 export function switchSessionProvider(providerId: string): JsProviderSummary | null {
@@ -138,5 +172,8 @@ export async function kickOnlineDevice(sessionId: string): Promise<boolean> {
 export async function logoutSession(): Promise<void> {
   const s = ensureSession();
   await s.logout();
+  for (const fn of logoutHooks) {
+    fn();
+  }
   showToast("已退出登录", "info");
 }

@@ -9,6 +9,7 @@ import {
   loginCampusPortal,
   logoutSession,
   navigateTo,
+  refreshDashboard,
   sessionSnapshot,
 } from "../store";
 import {
@@ -59,6 +60,10 @@ export function OverviewPage() {
   const snap = () => sessionSnapshot();
   const dash = () => snap().dashboard;
   const caps = () => activeProvider()?.capabilities;
+
+  if (snap().authenticated && !snap().loading) {
+    void refreshDashboard();
+  }
 
   const remainingRatio = () => {
     const d = dash();

@@ -1,11 +1,14 @@
-import { Text, View, signal } from "nsh";
+import { Text, View, effect, signal } from "nsh";
 import {
   activeAccount,
   activeProvider,
   appSettings,
+  campusReachable,
+  isCampusProbing,
   isPortalBusy,
   loginCampusPortal,
   loginSelfService,
+  probeCampusNetwork,
   saveOrUpdateAccount,
   sessionSnapshot,
 } from "../store";
@@ -27,9 +30,32 @@ export function LoginCard(props: LoginCardProps) {
   const label = signal(initialAcc?.label ?? "");
   const viaWebvpn = signal(false);
   const rememberAccount = signal(true);
+  const userTouchedFields = signal(false);
+  const userTouchedWebvpn = signal(false);
 
   const caps = () => activeProvider()?.capabilities;
   const snap = () => sessionSnapshot();
+
+  if (campusReachable() === null && !isCampusProbing()) {
+    void probeCampusNetwork();
+  }
+
+  effect(() => {
+    const acc = activeAccount();
+    if (acc && !userTouchedFields() && !username() && !password()) {
+      username.set(acc.username);
+      password.set(acc.password);
+      label.set(acc.label);
+    }
+  });
+
+  effect(() => {
+    const reachable = campusReachable();
+    const supportsWebvpn = Boolean(caps()?.webvpn);
+    if (!userTouchedWebvpn() && reachable !== null) {
+      viaWebvpn.set(!reachable && supportsWebvpn);
+    }
+  });
 
   const handleSelfLogin = async () => {
     const u = username().trim();
@@ -74,6 +100,50 @@ export function LoginCard(props: LoginCardProps) {
         />
       }
     >
+      <View class="flex-row flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-(--radius) border border-border bg-muted/35">
+        <View class="flex-row items-center gap-2">
+          <Badge
+            label={
+              isCampusProbing()
+                ? "网络检测中"
+                : campusReachable() === true
+                  ? "校内直连"
+                  : campusReachable() === false
+                    ? "校外网络"
+                    : "待检测"
+            }
+            variant={
+              campusReachable() === true
+                ? "success"
+                : campusReachable() === false
+                  ? "primary"
+                  : "outline"
+            }
+          />
+          <Text class="text-xs text-muted-foreground">
+            {isCampusProbing()
+              ? "正在检测当前是否位于校园网内..."
+              : campusReachable() === true
+                ? "已识别在校园网内，默认使用校内直连"
+                : campusReachable() === false
+                  ? caps()?.webvpn
+                    ? "当前不在校园网内，已自动勾选 WebVPN 隧道登录"
+                    : "当前不在校园网内，请确认网络或切换高校配置"
+                  : "点击右侧可重新检测校园网环境"}
+          </Text>
+        </View>
+        <Button
+          size="sm"
+          variant="ghost"
+          label="检测"
+          busy={isCampusProbing()}
+          onPress={() => {
+            userTouchedWebvpn.set(false);
+            void probeCampusNetwork();
+          }}
+        />
+      </View>
+
       <If when={appSettings().accounts.length > 0}>
         <View class="gap-1.5">
           <Text class="text-xs text-muted-foreground">快速填入已保存账号</Text>
@@ -102,7 +172,10 @@ export function LoginCard(props: LoginCardProps) {
           placeholder="请输入校园网账号"
           value={username()}
           testID="login-username"
-          onChangeText={(v) => username.set(v)}
+          onChangeText={(v) => {
+            userTouchedFields.set(true);
+            username.set(v);
+          }}
         />
         <Input
           label="密码"
@@ -110,14 +183,20 @@ export function LoginCard(props: LoginCardProps) {
           value={password()}
           secureTextEntry={true}
           testID="login-password"
-          onChangeText={(v) => password.set(v)}
+          onChangeText={(v) => {
+            userTouchedFields.set(true);
+            password.set(v);
+          }}
           onSubmitEditing={() => void handleSelfLogin()}
         />
         <Input
           label="账号备注（可选）"
           placeholder="如：主力账号 / 实验室账号"
           value={label()}
-          onChangeText={(v) => label.set(v)}
+          onChangeText={(v) => {
+            userTouchedFields.set(true);
+            label.set(v);
+          }}
         />
       </View>
 
@@ -125,9 +204,12 @@ export function LoginCard(props: LoginCardProps) {
         <If when={Boolean(caps()?.webvpn)}>
           <Switch
             label="通过 WebVPN 隧道登录"
-            description="校外网络无法直连自助服务后台时开启"
+            description="校外网络无法直连自助服务后台时自动开启"
             checked={viaWebvpn()}
-            onChange={(checked) => viaWebvpn.set(checked)}
+            onChange={(checked) => {
+              userTouchedWebvpn.set(true);
+              viaWebvpn.set(checked);
+            }}
           />
         </If>
         <Switch

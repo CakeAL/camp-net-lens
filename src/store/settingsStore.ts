@@ -11,7 +11,14 @@ import {
 } from "camp-net-native";
 import { applyAdaptiveTheme } from "../theme/themeEngine";
 import { showToast } from "../ui";
-import { switchSessionProvider } from "./sessionStore";
+import {
+  activeProvider,
+  loginCampusPortal,
+  loginSelfService,
+  probeCampusNetwork,
+  sessionSnapshot,
+  switchSessionProvider,
+} from "./sessionStore";
 
 const DEFAULT_SETTINGS: JsAppSettings = {
   activeProviderId: "ustb",
@@ -64,6 +71,29 @@ export function activeAccount(): JsAccountCredential | null {
   return s.accounts[s.activeAccountIndex] ?? s.accounts[0] ?? null;
 }
 
+let startupAutoLoginAttempted = false;
+
+async function runStartupAutoActions(): Promise<void> {
+  if (startupAutoLoginAttempted) {
+    return;
+  }
+  startupAutoLoginAttempted = true;
+  const onCampus = await probeCampusNetwork();
+  const acc = activeAccount();
+  if (!acc) {
+    return;
+  }
+  const cur = settingsSignal();
+  const caps = activeProvider()?.capabilities;
+  if (cur.autoLoginPortal && onCampus && caps?.portalLogin) {
+    await loginCampusPortal(acc.username, acc.password);
+  }
+  if (cur.autoLoginSelfService && !sessionSnapshot().authenticated) {
+    const viaWebvpn = !onCampus && cur.useWebvpnFallback && Boolean(caps?.webvpn);
+    await loginSelfService(acc.username, acc.password, viaWebvpn);
+  }
+}
+
 export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
   try {
     const [loaded, providers, sysAccent] = await Promise.all([
@@ -85,6 +115,7 @@ export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
   } catch {
     applyAdaptiveTheme("system", "neutral");
   }
+  void runStartupAutoActions();
 }
 
 export async function updateSettings(
