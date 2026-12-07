@@ -1,6 +1,7 @@
 import { Text, View } from "nsh";
 import { Select as BaseSelect, type SelectItem } from "nsh/base";
 import { Icon } from "./Icon";
+import { mobileControlHeight } from "./controlSize";
 
 export interface AppSelectProps {
   label?: string;
@@ -22,7 +23,7 @@ export function Select(props: AppSelectProps) {
   };
 
   return (
-    <View class={`gap-1.5 ${props.class ?? ""}`}>
+    <View class={`min-w-0 max-w-full gap-1.5 ${props.class ?? ""}`}>
       <If when={Boolean(props.label)}>
         <Text class="text-xs font-medium text-foreground">{props.label}</Text>
       </If>
@@ -40,9 +41,9 @@ export function Select(props: AppSelectProps) {
           <View
             class={`${
               props.compact ? "h-8 px-2.5" : "h-9 px-3"
-            } bg-card border border-input rounded-(--radius) flex-row items-center justify-between gap-2 focus-visible:ring-2 focus-visible:ring-ring`}
+            } ${mobileControlHeight} bg-card border border-input rounded-(--radius) flex-row items-center justify-between gap-2 focus-visible:ring-2 focus-visible:ring-ring`}
           >
-            <Text class={props.compact ? "text-xs text-foreground" : "text-sm text-foreground"}>
+            <Text class={props.compact ? "shrink text-xs text-foreground" : "shrink text-sm text-foreground"}>
               {selectedTitle()}
             </Text>
             <Icon name="chevron-down" size={props.compact ? 12 : 14} tone="muted" />

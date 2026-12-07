@@ -129,7 +129,7 @@ export function SettingsPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent" testID="settings-page">
-      <View class="p-4 gap-4 max-w-5xl w-full self-center">
+      <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="配置与主题中心"
           subtitle="声明式高校 TOML 管理、动态系统强调色适配与 OneDrive 云同步"
@@ -185,8 +185,8 @@ export function SettingsPage() {
             <Each of={providersList()}>
               {(p) => (
                 <View class="flex-row items-center justify-between gap-2 p-2.5 rounded-(--radius) border border-border bg-muted/25">
-                  <View class="flex-1 gap-0.5">
-                    <View class="flex-row items-center gap-2">
+                  <View class="flex-1 min-w-0 gap-0.5">
+                    <View class="flex-row flex-wrap items-center gap-2">
                       <Text class="text-sm font-medium text-foreground">{p().name}</Text>
                       <Badge label={p().builtin ? "内置" : "自定义"} variant="outline" />
                     </View>
@@ -278,7 +278,7 @@ export function SettingsPage() {
             </View>
 
             <View class="gap-1.5">
-              <View class="flex-row items-center justify-between gap-2">
+              <View class="flex-row flex-wrap items-center justify-between gap-2">
                 <Text class="text-xs font-medium text-foreground">系统强调色适配</Text>
                 <If when={systemAccentSignal().supported}>
                   <Badge
@@ -474,7 +474,7 @@ export function SettingsPage() {
           description="可直接选择本地 .toml 文件或粘贴完整配置文本"
           onOpenChange={(open) => importModalOpen.set(open)}
           footer={
-            <View class="flex-row gap-2">
+            <View class="flex-row flex-wrap gap-2">
               <Button variant="outline" label="选择文件" onPress={() => void pickTomlFile()} />
               <Button
                 label="校验并导入"
@@ -512,7 +512,7 @@ export function SettingsPage() {
           description="将自动迁移旧版保存的多账号凭据、电表号与外观参数"
           onOpenChange={(open) => legacyModalOpen.set(open)}
           footer={
-            <View class="flex-row gap-2">
+            <View class="flex-row flex-wrap gap-2">
               <Button variant="outline" label="选择 config.json" onPress={() => void pickLegacyFile()} />
               <Button
                 label="立即迁移"
@@ -545,7 +545,7 @@ export function SettingsPage() {
           description="登录后会自动捕获授权回调并提示上传或恢复配置"
           onOpenChange={(open) => oneDriveWebViewOpen.set(open)}
           footer={
-            <View class="flex-row gap-2">
+            <View class="flex-row flex-wrap gap-2">
               <Button
                 variant="outline"
                 label="在系统浏览器打开"

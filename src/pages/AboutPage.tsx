@@ -1,4 +1,4 @@
-import { Image, Scroll, Text, View, appInfo, openUrl, signal } from "nsh";
+import { Image, Scroll, Text, View, appInfo, openUrl, platform, signal } from "nsh";
 import { BridgeInfo } from "camp-net-native";
 import wechatRewardImg from "../../assets/qr_code/wechat_reward_code.jpg";
 import rednoteImg from "../../assets/qr_code/rednote.jpg";
@@ -39,8 +39,14 @@ export function AboutPage() {
   const provider = () => activeProvider();
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="about-page">
-      <View class="p-4 gap-4 max-w-4xl w-full self-center">
+    <Scroll
+      class="flex-1 min-w-0 bg-transparent"
+      testID="about-page"
+      horizontal={false}
+      zoomable={false}
+      bounces={platform.desktop}
+    >
+      <View class="p-4 gap-4 max-w-4xl w-full min-w-0 self-center">
         <SectionHeader
           title="关于 CampNetLens"
           subtitle={`版本 ${info.version ?? "2.0.0"} · 原生桥接 v${BridgeInfo.version()} · NSH 跨平台重构版`}
@@ -66,7 +72,7 @@ export function AboutPage() {
 
             <If when={Boolean(updaterStatusText())}>
               <View class="flex-row flex-wrap items-center justify-between gap-2 px-1">
-                <Text class="text-xs text-muted-foreground" accessibilityLiveRegion="polite">
+                <Text class="max-w-full text-xs text-muted-foreground" accessibilityLiveRegion="polite">
                   {updaterStatusText()}
                 </Text>
                 <If when={Boolean(availableUpdate())}>
@@ -90,7 +96,7 @@ export function AboutPage() {
             <Button
               variant="outline"
               label="前往 GitHub Issues"
-              class="flex-1 min-w-44"
+              class={platform.desktop ? "flex-1 min-w-44" : "w-full"}
               onPress={() => void openUrl(`${PROJECT_REPOSITORY}/issues`)}
             >
               <Icon name="external-link" size={14} tone="foreground" />
@@ -98,7 +104,7 @@ export function AboutPage() {
             <Button
               variant="outline"
               label="查看源代码仓库"
-              class="flex-1 min-w-44"
+              class={platform.desktop ? "flex-1 min-w-44" : "w-full"}
               onPress={() => void openUrl(PROJECT_REPOSITORY)}
             >
               <Icon name="github" size={14} tone="foreground" />
@@ -121,7 +127,7 @@ export function AboutPage() {
             <View class="items-center gap-2 pt-1">
               <Image
                 src={wechatRewardImg}
-                class="w-56 h-56 object-contain rounded-lg border border-border bg-card"
+                class="w-56 h-56 max-w-full object-contain rounded-lg border border-border bg-card"
               />
             </View>
           </Collapsible>
@@ -153,7 +159,7 @@ export function AboutPage() {
             <View class="items-center gap-2 pt-1">
               <Image
                 src={rednoteImg}
-                class="w-56 h-64 object-contain rounded-lg border border-border bg-card"
+                class="w-56 h-64 max-w-full object-contain rounded-lg border border-border bg-card"
               />
             </View>
           </Collapsible>
@@ -168,7 +174,7 @@ export function AboutPage() {
             <View class="items-center gap-2 pt-1">
               <Image
                 src={bilibiliImg}
-                class="w-56 h-64 object-contain rounded-lg border border-border bg-card"
+                class="w-56 h-64 max-w-full object-contain rounded-lg border border-border bg-card"
               />
             </View>
           </Collapsible>
@@ -189,7 +195,7 @@ export function AboutPage() {
                 class="w-full max-w-lg h-64 object-contain rounded-lg border border-border bg-muted/20"
               />
               <View class="flex-row flex-wrap items-center justify-between gap-2">
-                <Text class="text-xs text-muted-foreground">
+                <Text class="max-w-full text-xs text-muted-foreground">
                   参考“设备与 MAC”页中的各系统关闭随机 MAC 图文指南。
                 </Text>
                 <Button
@@ -240,7 +246,7 @@ export function AboutPage() {
             <Button
               size="sm"
               variant="outline"
-              label="打开注销页 http://202.204.48.66/"
+              label="打开校园网注销页"
               onPress={() => void openUrl("http://202.204.48.66/")}
             >
               <Icon name="external-link" size={12} tone="foreground" />
@@ -248,7 +254,7 @@ export function AboutPage() {
             <Button
               size="sm"
               variant="outline"
-              label="打开认证页 http://login.ustb.edu.cn/"
+              label="打开校园网认证页"
               onPress={() => void openUrl("http://login.ustb.edu.cn/")}
             >
               <Icon name="external-link" size={12} tone="foreground" />
@@ -279,8 +285,8 @@ export function AboutPage() {
 
         {/* Version History & Copyright */}
         <Card title="软件版本与版权声明">
-          <View class="flex-row flex-wrap items-center justify-between gap-2">
-            <Text class="text-xs text-muted-foreground">
+          <View class={platform.desktop ? "flex-row flex-wrap items-center justify-between gap-2" : "items-start gap-2"}>
+            <Text class="max-w-full text-xs text-muted-foreground">
               {`当前版本 v${info.version ?? "2.0.0"} · Copyright © 2025-2026 CakeAL All Rights Reserved`}
             </Text>
             <Button

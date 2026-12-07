@@ -101,7 +101,7 @@ export function LoginCard(props: LoginCardProps) {
       }
     >
       <View class="flex-row flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-(--radius) border border-border bg-muted/35">
-        <View class="flex-row items-center gap-2">
+        <View class="flex-row items-center gap-2 max-w-full">
           <Badge
             label={
               isCampusProbing()
@@ -120,7 +120,7 @@ export function LoginCard(props: LoginCardProps) {
                   : "outline"
             }
           />
-          <Text class="text-xs text-muted-foreground">
+          <Text class="text-xs text-muted-foreground shrink min-w-0">
             {isCampusProbing()
               ? "正在检测当前是否位于校园网内..."
               : campusReachable() === true

@@ -83,14 +83,14 @@ export function OverviewPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent" testID="overview-page">
-      <View class="p-4 gap-4 max-w-5xl w-full self-center">
+      <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <If when={snap().authenticated && Boolean(dash())} else={<LoginCard />}>
           <View class="gap-4">
             {/* Hero Status Bar */}
             <Card>
               <View class="flex-row flex-wrap items-center justify-between gap-3">
-                <View class="gap-1">
-                  <View class="flex-row items-center gap-2">
+                <View class="max-w-full gap-1">
+                  <View class="flex-row flex-wrap items-center gap-2">
                     <Text class="text-base font-semibold text-foreground">
                       {`${dash()?.userName ?? ""} (${dash()?.account ?? ""})`}
                     </Text>
@@ -140,7 +140,7 @@ export function OverviewPage() {
             {/* 3-Card KPI Row */}
             <View class="flex-row flex-wrap gap-3">
               <Card class="flex-1 min-w-56" title="剩余套餐流量">
-                <View class="flex-row items-center gap-4">
+                <View class="flex-row flex-wrap items-center gap-4">
                   <ProgressRing
                     progress={remainingRatio()}
                     label={`${Math.round(remainingRatio() * 100)}%`}
@@ -295,7 +295,7 @@ export function OverviewPage() {
                 >
                   {(item) => (
                     <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-3">
-                      <View class="flex-1 gap-0.5">
+                      <View class="flex-1 min-w-0 gap-0.5">
                         <Text class="text-xs font-medium text-foreground">
                           {`${formatTimestampMs(item().loginTimeMs)} · ${item().ip}`}
                         </Text>
@@ -323,7 +323,7 @@ export function OverviewPage() {
           title="快捷入口"
           subtitle="直接跳转账单热力图或网络诊断"
           right={
-            <View class="flex-row gap-2">
+            <View class="flex-row flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="outline"

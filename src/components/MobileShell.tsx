@@ -49,7 +49,8 @@ export function MobileShell(props: ShellProps) {
 
   const insets = () => safeArea();
   const kbd = () => keyboardFrame();
-  const headerTarget = platform.os === "android" ? "min-w-12 min-h-12" : "min-w-11 min-h-11";
+  const nativeIosBar = mobileAvailable && platform.os === "ios";
+  const showTabs = () => activeRoute() !== "gallery" && activeRoute() !== "about";
 
   return (
     <View
@@ -81,33 +82,51 @@ export function MobileShell(props: ShellProps) {
               }
               headerClass="bg-card text-foreground"
               animation={reduceMotion() || (route !== "gallery" && route !== "about") ? "none" : undefined}
+              ios={{
+                headerLeftItems: route === "overview" ? [{
+                  key: "mobile-about",
+                  symbol: "info.circle",
+                  label: "关于与帮助",
+                  onPress: () => navigateTo("about"),
+                }] : undefined,
+                headerRightItems: [{
+                  key: "mobile-refresh",
+                  symbol: "arrow.clockwise",
+                  label: "刷新数据",
+                  disabled: sessionSnapshot().loading,
+                  onPress: () => void refreshDashboard(),
+                }],
+              }}
               headerLeft={
-                route === "overview" ? (
+                !nativeIosBar && route === "overview" ? (
                   <Button
                     variant="ghost"
                     size="icon"
                     accessibilityLabel="关于与帮助"
+                    testID="mobile-about"
                     onPress={() => navigateTo("about")}
-                    class={headerTarget}
                   >
                     <Icon name="info" size={18} tone="foreground" />
                   </Button>
                 ) : undefined
               }
-              headerRight={
+              headerRight={nativeIosBar ? undefined : (
                 <Button
                   variant="ghost"
                   size="icon"
                   accessibilityLabel="刷新数据"
+                  testID="mobile-refresh"
                   busy={sessionSnapshot().loading}
                   onPress={() => void refreshDashboard()}
-                  class={headerTarget}
                 >
                   <Icon name="refresh-cw" size={18} tone="foreground" />
                 </Button>
-              }
+              )}
             >
-              <View class="flex-1 bg-background">
+              <View
+                class="flex-1 min-w-0 bg-background"
+                style={{ paddingLeft: insets().left, paddingRight: insets().right }}
+              >
                 {route === "about" || route === "gallery" ? props.renderPage(route) :
                   <PageEntrance>{props.renderPage(route)}</PageEntrance>}
               </View>
@@ -116,14 +135,13 @@ export function MobileShell(props: ShellProps) {
         </NavStack>
       </View>
 
-      <If when={mobileAvailable}>
+      <If when={mobileAvailable && showTabs()}>
         <TabBar
           items={PRIMARY_NAV_ITEMS.map((item) => ({
             title: item.shortLabel,
-            icon: item.iosSymbol,
+            icon: platform.os === "android" ? item.androidDrawable : item.iosSymbol,
           }))}
           selectedIndex={selectedIndex()}
-          hidden={activeRoute() === "gallery" || activeRoute() === "about"}
           onChange={(ev) => {
             const chosen = PRIMARY_NAV_ITEMS[ev.index];
             if (chosen) {
@@ -134,7 +152,7 @@ export function MobileShell(props: ShellProps) {
       </If>
 
       {/* Fallback touch tab bar in non-native mobile/narrow test previews */}
-      <If when={!mobileAvailable}>
+      <If when={!mobileAvailable && showTabs()}>
         <View
           class="flex-row items-center justify-around border-t border-border bg-card px-2 py-1.5"
           style={{ paddingBottom: Math.max(8, insets().bottom) }}

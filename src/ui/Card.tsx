@@ -1,4 +1,4 @@
-import { Text, View, type JSX } from "nsh";
+import { Text, View, platform, type JSX } from "nsh";
 
 export interface CardProps {
   title?: string;
@@ -11,10 +11,10 @@ export interface CardProps {
 /** Neutral Proposal A hairline card container. */
 export function Card(props: CardProps) {
   return (
-    <View class={`bg-card/88 border border-border rounded-lg p-4 gap-3 ${props.class ?? ""}`}>
+    <View class={`bg-card/88 border border-border rounded-lg p-4 gap-3 min-w-0 max-w-full ${props.class ?? ""}`}>
       <If when={Boolean(props.title || props.description || props.headerRight)}>
-        <View class="flex-row items-start justify-between gap-3">
-          <View class="flex-1 gap-1">
+        <View class={platform.desktop ? "flex-row items-start justify-between gap-3" : "gap-2"}>
+          <View class={platform.desktop ? "flex-1 min-w-0 gap-1" : "min-w-0 gap-1"}>
             <If when={Boolean(props.title)}>
               <Text class="text-sm font-semibold text-card-foreground">{props.title}</Text>
             </If>
@@ -22,7 +22,11 @@ export function Card(props: CardProps) {
               <Text class="text-xs text-muted-foreground">{props.description}</Text>
             </If>
           </View>
-          {props.headerRight}
+          {platform.desktop ? props.headerRight : (
+            <If when={Boolean(props.headerRight)}>
+              <View class="max-w-full items-start">{props.headerRight}</View>
+            </If>
+          )}
         </View>
       </If>
       {props.children}

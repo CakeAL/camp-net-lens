@@ -113,7 +113,7 @@ export function DevicesPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent" testID="devices-page">
-      <View class="p-4 gap-4 max-w-5xl w-full self-center">
+      <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="设备与 MAC 地址管理"
           subtitle="自动探测本机网卡硬件地址、维护自助服务无感知设备列表与各系统固定 MAC 图文指南"
@@ -135,7 +135,7 @@ export function DevicesPage() {
               : `已自动探测 ${localMacsState()?.interfaces.length ?? 0} 个本机网络接口（点击展开详情）`
           }
           headerRight={
-            <View class="flex-row items-center gap-2">
+            <View class="flex-row flex-wrap items-center gap-2">
               <If when={authed()}>
                 <Badge
                   label={
@@ -183,7 +183,7 @@ export function DevicesPage() {
                 <Each of={localMacsState()?.interfaces ?? []}>
                   {(iface) => (
                     <View class="flex-row flex-wrap items-center justify-between gap-2 p-2.5 rounded-(--radius) border border-border bg-background/60">
-                      <View class="flex-1 gap-0.5">
+                      <View class="flex-1 min-w-0 gap-0.5">
                         <Text class="text-sm font-medium text-foreground">{iface().name}</Text>
                         <Text class="text-xs text-muted-foreground">
                           {`MAC: ${iface().mac || "--"} · IP: ${iface().ips.join(", ") || "--"}`}
@@ -260,7 +260,7 @@ export function DevicesPage() {
                       isLocalMac(item().mac) ? "bg-accent/50 border-l-2 border-l-primary" : ""
                     }`}
                   >
-                    <View class="flex-1 min-w-52 gap-0.5">
+                    <View class="flex-1 min-w-52 max-w-full gap-0.5">
                       <View class="flex-row flex-wrap items-center gap-2">
                         <Text class="text-sm font-medium text-foreground">
                           {item().alias || item().deviceType || item().mac}
@@ -378,7 +378,7 @@ export function DevicesPage() {
             }
           }}
           footer={
-            <View class="flex-row gap-2">
+            <View class="flex-row flex-wrap gap-2">
               <Button variant="outline" label="取消" onPress={() => editingMac.set(null)} />
               <Button
                 label="保存"

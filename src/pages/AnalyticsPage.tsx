@@ -289,7 +289,7 @@ export function AnalyticsPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent" testID="analytics-page">
-      <View class="p-4 gap-4 max-w-5xl w-full self-center">
+      <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="流量账单与宿舍电费"
           subtitle="月度日历热力概览、每日详情与连接流水、年度账单分析与宿舍电费台账"
@@ -431,7 +431,7 @@ export function AnalyticsPage() {
                             focusable={true}
                             accessibilityLabel={`${cell().bucket!.day}日 ${formatMetricCell(cell().bucket!, selectedMetric())}`}
                             onPress={() => selectedDay.set(cell().bucket!.day)}
-                            class={`h-14 rounded-(--radius) border p-1.5 justify-between min-w-0 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring ${heatCellClass(
+                            class={`h-14 rounded-(--radius) border px-0.5 py-1.5 justify-between min-w-0 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring ${heatCellClass(
                               cell().bucket!,
                               selectedMetric(),
                               monthMetricMax(),
@@ -647,7 +647,7 @@ export function AnalyticsPage() {
                 >
                   {(entry) => (
                     <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
-                      <View class="flex-1 gap-0.5">
+                      <View class="flex-1 min-w-0 gap-0.5">
                         <Text class="text-xs font-medium text-foreground">
                           {(() => {
                             const startMs = entry().loginTimeMs;
@@ -689,7 +689,7 @@ export function AnalyticsPage() {
             <Card
               title="年度消费与流量统计"
               headerRight={
-                <View class="flex-row items-center gap-2">
+                <View class="flex-row flex-wrap items-center gap-2">
                   <Select
                     compact={true}
                     value={selectedYear()}

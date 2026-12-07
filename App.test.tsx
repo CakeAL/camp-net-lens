@@ -56,10 +56,24 @@ describe("App shell & reactive stores", () => {
     disposeSessionStore();
   });
 
-  test("renders mobile shell cleanly on iOS viewport", async () => {
-    const app = await open("./App.tsx", { platform: "ios", width: 390, height: 844 });
+  test("keeps overview and analytics controls within a narrow iOS viewport", async () => {
+    const width = 320;
+    const app = await open("./App.tsx", { platform: "ios", width, height: 710 });
     await app.waitFor("id:app-root");
     await app.waitFor("id:overview-page");
+    const fitsWidth = (selector: string) => {
+      const bounds = app.layout(selector);
+      expect(Boolean(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width + 0.5)).toBe(true);
+    };
+    fitsWidth("查看账单统计");
+    fitsWidth("网络工具箱");
+    await app.press("查看账单统计");
+    await app.waitFor("id:analytics-page");
+    for (const tab of ["月度概览", "每日详情", "年度账单", "宿舍电费"]) {
+      fitsWidth(tab);
+    }
+    await app.press("每日详情");
+    fitsWidth("id:picker-single-date");
     disposeSessionStore();
   });
 });

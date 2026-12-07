@@ -48,7 +48,7 @@ export function GalleryPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent">
-      <View class="p-4 gap-4 max-w-4xl w-full self-center">
+      <View class="p-4 gap-4 max-w-4xl w-full min-w-0 self-center">
         <SectionHeader
           title="组件与主题画廊"
           subtitle="方案 A（NSH Official Neutral）+ 动态系统强调色"
@@ -144,7 +144,7 @@ export function GalleryPage() {
         <If when={tab() === "charts"}>
           <View class="gap-4">
             <Card title="环形配额与统计图表">
-              <View class="flex-row items-center gap-4">
+              <View class="flex-row flex-wrap items-center gap-4">
                 <ProgressRing progress={0.68} label="68%" sublabel="剩余" />
                 <ProgressRing progress={0.22} label="22%" sublabel="低余额" tone="warning" />
               </View>

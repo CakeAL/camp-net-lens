@@ -17,6 +17,7 @@ export interface NavDestination {
   icon: IconName;
   shortcut: string;
   iosSymbol: string;
+  androidDrawable?: string;
 }
 
 export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
@@ -27,6 +28,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "layout-dashboard",
     shortcut: "mod+1",
     iosSymbol: "rectangle.grid.2x2",
+    androidDrawable: "android:ic_menu_view",
   },
   {
     id: "analytics",
@@ -35,6 +37,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "bar-chart-3",
     shortcut: "mod+2",
     iosSymbol: "chart.bar",
+    androidDrawable: "android:ic_menu_agenda",
   },
   {
     id: "devices",
@@ -43,6 +46,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "laptop",
     shortcut: "mod+3",
     iosSymbol: "laptopcomputer",
+    androidDrawable: "android:ic_menu_slideshow",
   },
   {
     id: "tools",
@@ -51,6 +55,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "wrench",
     shortcut: "mod+4",
     iosSymbol: "wrench.and.screwdriver",
+    androidDrawable: "android:ic_menu_manage",
   },
   {
     id: "settings",
@@ -59,6 +64,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "settings",
     shortcut: "mod+5",
     iosSymbol: "gearshape",
+    androidDrawable: "android:ic_menu_preferences",
   },
 ];
 

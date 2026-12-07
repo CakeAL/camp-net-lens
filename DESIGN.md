@@ -52,6 +52,8 @@
   - 控件紧凑密度：按钮 `30–32pt`、表格行 `34–38pt`、圆角 `6px/8px`、Icon `14–16px`（统一使用 **Lucide SVG**）。
 - **移动端（iOS / Android）**：
   - 系统原生 `NavPage` 头部 + 底部 5-Tab 导航（`概览 / 用量 / 设备 / 工具 / 设置`）。
+  - iOS 顶栏使用 UIKit 原生图标按钮，由导航栏居中绘制玻璃按钮内的图标。Android 顶栏使用应用图标。
+  - 窄屏卡片标题与操作区上下排列。按钮组换行，页面内容限制在横向安全区内。
   - 所有可点击热区 >= `44×44pt`（iOS）/ `48×48dp`（Android），适配 `env(safe-area-inset-*)` 与软件盘避让 `env(keyboard-inset-height)`。
   - 次级选择器、切号确认、MAC 固定指南优先使用底部 `Sheet` 与系统 `AlertDialog`。
 
@@ -84,6 +86,8 @@
 | macOS 红绿灯定位 | `Window.titleBar.controlsOffset` | 距窗框左缘与上缘各 15pt，折叠与展开时定位保持一致 | 无动效 |
 | 桌面侧边栏折叠/展开 | `LayoutAnimation` | `base` (`240ms ease-in-out`) 连续调整侧栏与正文的宽度，图标移到收起后宽度中线，文字随收放淡出、淡入 | 宽度、图标与文字即时切换 |
 | 一级页面切换 | `createMotion` 进入过渡 | `panel` (`220ms ease-out`)，新页面从下方 12pt 上移并淡入，移动端二级页面沿用 NavStack 动画 | 即时切换 |
+| 移动端横竖屏和卡片换行（总览、统计、设备、工具、设置、关于、画廊） | 原生 Flex / Grid 重排 | 即时换行，无额外位移动画 | 即时重排 |
+| iOS 顶栏按钮按下和刷新禁用 | UIKit 原生导航栏按钮 | 系统反馈，图标位置保持不变 | 跟随系统 |
 | Dialog / AlertDialog / Sheet | `entering` / `exiting` 或 `*StartingStyle` | 入场 `slow` (`360ms ease-out`, `scale 0.97 -> 1`, `y 8 -> 0`)；退场 `base` (`240ms ease-in`) | 即时开关 |
 | Toast 通知 | `Motion` | 从边缘滑入 `fast` (`180ms ease-out`)，退场 `120ms` | 即时显隐 |
 

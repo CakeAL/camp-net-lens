@@ -59,8 +59,8 @@ export function AccountSwitchModal(props: AccountSwitchModalProps) {
             <Each of={appSettings().accounts}>
               {(acc, idx) => (
                 <View class="flex-row items-center justify-between gap-2 p-2.5 rounded-(--radius) border border-border bg-card">
-                  <View class="flex-1 gap-0.5">
-                    <View class="flex-row items-center gap-1.5">
+                  <View class="flex-1 min-w-0 gap-0.5">
+                    <View class="flex-row flex-wrap items-center gap-1.5">
                       <Text class="text-sm font-medium text-foreground">{acc().username}</Text>
                       <If when={idx() === appSettings().activeAccountIndex}>
                         <Badge label="当前" variant="primary" />
@@ -71,7 +71,7 @@ export function AccountSwitchModal(props: AccountSwitchModalProps) {
                     </If>
                   </View>
 
-                  <View class="flex-row items-center gap-1.5">
+                  <View class="flex-row flex-wrap items-center gap-1.5">
                     <Button
                       size="sm"
                       variant="secondary"

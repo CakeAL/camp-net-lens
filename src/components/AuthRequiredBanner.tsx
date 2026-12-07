@@ -11,9 +11,9 @@ export function AuthRequiredBanner(props: AuthRequiredBannerProps) {
   return (
     <Card class="border-chart-4/50 bg-chart-4/10">
       <View class="flex-row flex-wrap items-center justify-between gap-3">
-        <View class="flex-row items-start gap-2.5 flex-1 min-w-56">
+        <View class="flex-row items-start gap-2.5 flex-1 min-w-56 max-w-full">
           <Icon name="alert-circle" size={18} tone="warning" class="mt-0.5" />
-          <View class="flex-1 gap-0.5">
+          <View class="flex-1 min-w-0 gap-0.5">
             <Text class="text-sm font-semibold text-foreground">
               尚未登录校园网自助服务后台
             </Text>

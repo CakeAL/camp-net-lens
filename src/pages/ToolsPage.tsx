@@ -1,4 +1,4 @@
-import { Clipboard, Scroll, Text, View, WebView, openUrl, signal } from "nsh";
+import { Clipboard, Scroll, Text, View, WebView, openUrl, platform, signal } from "nsh";
 import {
   activeProvider,
   convertFromWebVpnUrl,
@@ -48,16 +48,16 @@ export function ToolsPage() {
 
   return (
     <Scroll class="flex-1 bg-transparent" testID="tools-page">
-      <View class="p-4 gap-4 max-w-5xl w-full self-center">
+      <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="网络工具箱"
           subtitle="校园测速站、双栈公网 IP 探测、归属地查询与 WebVPN 网址双向转换"
         />
 
         {/* Dual-Stack IP & Geolocation */}
-        <View class="flex-row flex-wrap gap-4">
+        <View class={platform.desktop ? "flex-row flex-wrap gap-4" : "gap-4"}>
           <Card
-            class="flex-1 min-w-72"
+            class={platform.desktop ? "flex-1 min-w-72" : "w-full"}
             title="双栈公网 IP 探测"
             description="同步检测当前网络出口的 IPv4 与 IPv6 地址"
             headerRight={
@@ -77,9 +77,9 @@ export function ToolsPage() {
                 role="button"
                 focusable={Boolean(publicIpState().ipv4)}
                 onPress={() => void copyText(publicIpState().ipv4, " IPv4")}
-                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2 hover:bg-accent/50"
+                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row flex-wrap items-center justify-between gap-2 hover:bg-accent/50"
               >
-                <View class="flex-1 gap-0.5">
+                <View class="flex-1 min-w-0 gap-0.5">
                   <Text class="text-xs text-muted-foreground">公网 IPv4（点击复制）</Text>
                   <Text class="text-sm font-medium text-foreground">
                     {publicIpState().ipv4 || (isToolsLoading() ? "正在探测..." : "未探测到 IPv4 出口")}
@@ -114,9 +114,9 @@ export function ToolsPage() {
                 role="button"
                 focusable={Boolean(publicIpState().ipv6)}
                 onPress={() => void copyText(publicIpState().ipv6, " IPv6")}
-                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2 hover:bg-accent/50"
+                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row flex-wrap items-center justify-between gap-2 hover:bg-accent/50"
               >
-                <View class="flex-1 gap-0.5">
+                <View class="flex-1 min-w-0 gap-0.5">
                   <Text class="text-xs text-muted-foreground">公网 IPv6（点击复制）</Text>
                   <Text class="text-sm font-medium text-foreground">
                     {publicIpState().ipv6 || (isToolsLoading() ? "正在探测..." : "未探测到 IPv6 出口")}
@@ -151,7 +151,7 @@ export function ToolsPage() {
 
           <If when={Boolean(caps()?.ipGeo)}>
             <Card
-              class="flex-1 min-w-72"
+              class={platform.desktop ? "flex-1 min-w-72" : "w-full"}
               title="IP 归属地查询"
               description="查询任意 IPv4 / IPv6 所属国家、地区与运营商"
             >
@@ -162,7 +162,7 @@ export function ToolsPage() {
                   value={geoIpInput()}
                   onChangeText={(v) => geoIpInput.set(v)}
                   onSubmitEditing={() => void lookupIpGeo(geoIpInput())}
-                  class="flex-1"
+                  class="flex-1 min-w-0"
                 />
                 <Button
                   label="查询"
@@ -234,7 +234,7 @@ export function ToolsPage() {
                 <Text class="text-xs text-foreground" testID="webvpn-output">
                   {webvpnResultState()}
                 </Text>
-                <View class="flex-row gap-2">
+                <View class="flex-row flex-wrap gap-2">
                   <Button
                     size="sm"
                     variant="outline"
@@ -263,7 +263,7 @@ export function ToolsPage() {
             title="高校网络测速站点"
             description="选择内置高校测速点：支持原生内嵌浏览器测速或跳转系统默认浏览器"
             headerRight={
-              <View class="flex-row gap-2">
+              <View class="flex-row flex-wrap gap-2">
                 <If when={webViewCapable()}>
                   <Button
                     size="sm"

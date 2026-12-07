@@ -1,4 +1,4 @@
-import { Text, View } from "nsh";
+import { Text, View, platform } from "nsh";
 import {
   DatePicker as BaseDatePicker,
   type CalendarEntry,
@@ -6,6 +6,7 @@ import {
   type DateRangePreset,
 } from "nsh/base";
 import { Icon } from "./Icon";
+import { mobileControlHeight } from "./controlSize";
 
 export type { DatePickerValue, DateRangePreset };
 
@@ -104,7 +105,7 @@ export function DatePicker(props: AppDatePickerProps) {
     );
 
   return (
-    <View class={`gap-1.5 ${props.class ?? ""}`}>
+    <View class={`min-w-0 max-w-full gap-1.5 ${props.class ?? ""}`}>
       <If when={Boolean(props.label)}>
         <Text class="text-xs font-medium text-foreground">{props.label}</Text>
       </If>
@@ -121,7 +122,7 @@ export function DatePicker(props: AppDatePickerProps) {
         popupClass="bg-popover border border-border rounded-xl p-3 shadow-lg"
         backdropClass="bg-foreground/25"
         contentClass="flex-row flex-wrap gap-3"
-        presetsClass="gap-1 pr-3 border-r border-border min-w-24"
+        presetsClass={platform.desktop ? "gap-1 pr-3 border-r border-border min-w-24" : "flex-row flex-wrap gap-1"}
         presetClass="px-2.5 py-1.5 rounded-md text-xs text-foreground hover:bg-accent active:opacity-80"
         calendarClass="gap-2"
         headerClass="flex-row items-center justify-between gap-1 pb-1"
@@ -132,13 +133,13 @@ export function DatePicker(props: AppDatePickerProps) {
         trigger={
           <View
             testID={props.testID}
-            class={`h-9 px-3 rounded-(--radius) border border-input bg-card flex-row items-center justify-between gap-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring ${
+            class={`h-9 ${mobileControlHeight} px-3 rounded-(--radius) border border-input bg-card flex-row items-center justify-between gap-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring ${
               props.disabled ? "opacity-50" : ""
             }`}
           >
-            <View class="flex-row items-center gap-2">
+            <View class="flex-row shrink min-w-0 items-center gap-2">
               <Icon name="calendar" size={14} tone="muted" />
-              <Text class="text-sm text-foreground">{displayText()}</Text>
+              <Text class="shrink text-sm text-foreground">{displayText()}</Text>
             </View>
             <Icon name="chevron-down" size={14} tone="muted" />
           </View>
