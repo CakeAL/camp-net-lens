@@ -6,11 +6,11 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
-anyhow.workspace = true
 aes.workspace = true
 base64.workspace = true
 camp-net-core = { path = "../camp-net-core" }
 cfb-mode.workspace = true
+chrono.workspace = true
 hex.workspace = true
 md5.workspace = true
 rand.workspace = true
