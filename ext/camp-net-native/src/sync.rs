@@ -39,6 +39,14 @@ impl SyncTools {
             .map_err(|err| err.to_string())?
     }
 
+    /// Opens the directory containing the local config and data files in a desktop file manager.
+    pub async fn open_settings_directory() -> Result<(), String> {
+        let store = SettingsStore::new(resolve_data_dir(None).join("settings.json"));
+        blocking(move || store.open_directory().map_err(|err| err.to_string()))
+            .await
+            .map_err(|err| err.to_string())?
+    }
+
     /// Loads persisted application settings from local storage.
     pub async fn load_settings(data_dir: Option<String>) -> Result<JsAppSettings, String> {
         let path = resolve_data_dir(data_dir).join("settings.json");

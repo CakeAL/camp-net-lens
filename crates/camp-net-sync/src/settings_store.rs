@@ -81,6 +81,33 @@ impl SettingsStore {
         }
     }
 
+    /// Opens the local settings directory with the system file manager.
+    pub fn open_directory(&self) -> Result<(), CampNetError> {
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+        {
+            #[cfg(target_os = "macos")]
+            let program = "open";
+            #[cfg(target_os = "windows")]
+            let program = "explorer.exe";
+            #[cfg(target_os = "linux")]
+            let program = "xdg-open";
+
+            let dir = self.directory();
+            let status = fs::create_dir_all(dir)
+                .and_then(|()| std::process::Command::new(program).arg(dir).status())
+                .map_err(|err| CampNetError::Storage(err.to_string()))?;
+            // Explorer also returns 1 when it hands the path to an existing window.
+            if !(status.success() || cfg!(target_os = "windows") && status.code() == Some(1)) {
+                return Err(CampNetError::Storage(format!("{program}: {status}")));
+            }
+            Ok(())
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+        Err(CampNetError::PlatformUnsupported(
+            "无法打开配置文件夹".into(),
+        ))
+    }
+
     /// Loads settings from disk, returning [`AppSettings::default()`] when missing.
     pub fn load(&self) -> Result<AppSettings, CampNetError> {
         if !self.path.exists() {

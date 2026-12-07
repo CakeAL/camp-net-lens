@@ -18,6 +18,7 @@ import {
   importLegacyConfigJson,
   importProviderConfig,
   navigateTo,
+  openSettingsDirectory,
   pendingPkceChallenge,
   providersList,
   removeCustomProvider,
@@ -437,6 +438,19 @@ export function SettingsPage() {
             </Button>
           </View>
         </Card>
+
+        <If when={platform.desktop}>
+          <Card title="本地配置">
+            <View class="flex-row">
+              <Button
+                variant="outline"
+                label="打开配置文件夹"
+                testID="btn-open-settings-directory"
+                onPress={() => void openSettingsDirectory()}
+              />
+            </View>
+          </Card>
+        </If>
 
         {/* Quick Links & Updater */}
         <Card

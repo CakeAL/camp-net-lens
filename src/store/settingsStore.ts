@@ -77,6 +77,14 @@ export async function changeWallpaper(pick: (() => Promise<File | undefined>) | 
   }
 }
 
+export async function openSettingsDirectory(): Promise<void> {
+  try {
+    await SyncTools.openSettingsDirectory();
+  } catch (err) {
+    showToast("打开配置文件夹失败", "error", String(err));
+  }
+}
+
 export function appSettings(): JsAppSettings {
   return settingsSignal();
 }
