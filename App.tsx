@@ -1,13 +1,83 @@
-import { mount, Text, View } from "nsh";
+import { Text, View, mount, platform } from "nsh";
 import { Window } from "nsh/desktop";
-import { BridgeInfo } from "camp-net-native";
+import { DesktopShell } from "./src/components/DesktopShell";
+import { MobileShell } from "./src/components/MobileShell";
+import { GalleryPage } from "./src/pages/GalleryPage";
+import {
+  activeProvider,
+  activeRoute,
+  bootstrapAppSettings,
+  ensureSession,
+  navigateTo,
+  type AppRoute,
+} from "./src/store";
+import { AppToastViewport, Button, Card } from "./src/ui";
 
-function App() {
+function PagePlaceholder(props: { title: string; route: AppRoute }) {
   return (
-    <View class="flex-1 items-center justify-center bg-background p-4">
-      <Text class="text-foreground">Camp Net Lens v{BridgeInfo.version()}</Text>
+    <View class="flex-1 p-4">
+      <Card
+        title={props.title}
+        description={`当前校园网配置：${activeProvider()?.name ?? "USTB"}`}
+      >
+        <Text class="text-sm text-muted-foreground">
+          {`路由 [${props.route}] 已就绪，将在后续提交中加载完整业务视图。`}
+        </Text>
+        <View class="flex-row gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            label="预览组件与主题画廊"
+            onPress={() => navigateTo("gallery")}
+          />
+        </View>
+      </Card>
     </View>
   );
 }
 
-mount(() => <Window id="main">{App}</Window>);
+function renderActiveRoute(route: AppRoute) {
+  switch (route) {
+    case "overview":
+      return <PagePlaceholder title="总览仪表盘" route={route} />;
+    case "analytics":
+      return <PagePlaceholder title="流量账单与电费" route={route} />;
+    case "devices":
+      return <PagePlaceholder title="设备与 MAC 管理" route={route} />;
+    case "tools":
+      return <PagePlaceholder title="网络工具箱" route={route} />;
+    case "settings":
+      return <PagePlaceholder title="配置与主题中心" route={route} />;
+    case "gallery":
+      return <GalleryPage />;
+  }
+}
+
+export function App() {
+  ensureSession();
+  void bootstrapAppSettings();
+
+  return (
+    <View class="flex-1 bg-background" testID="app-root">
+      <If
+        when={platform.desktop}
+        else={<MobileShell renderPage={(r) => renderActiveRoute(r)} />}
+      >
+        <DesktopShell renderPage={(r) => renderActiveRoute(r)} />
+      </If>
+      <AppToastViewport />
+    </View>
+  );
+}
+
+mount(() => (
+  <Window
+    id="main"
+    title="Camp Net Lens"
+    titleBar={{ style: "hidden", height: 42 }}
+    defaultSize={{ width: 1120, height: 740 }}
+    minSize={{ width: 780, height: 520 }}
+  >
+    {App}
+  </Window>
+));

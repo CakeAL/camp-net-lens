@@ -12,6 +12,8 @@
     "github": "CakeAL/camp-net-lens"
   },
   "capabilities": {
+    "application": true,
+    "windows": true,
     "clipboard": true,
     "picker": true,
     "openUrl": {

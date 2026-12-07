@@ -15,6 +15,7 @@ export interface AppButtonProps {
   accessibilityHint?: string;
   testID?: string;
   class?: string;
+  tooltip?: JSX.Element;
   onPress?: () => void;
   children?: JSX.Element;
 }
@@ -57,6 +58,7 @@ export function Button(props: AppButtonProps) {
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityHint={props.accessibilityHint}
       testID={props.testID}
+      tooltip={props.tooltip}
       onPress={props.onPress}
       class={`flex-row items-center justify-center gap-2 transition-transform motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring ${VARIANT_CLASSES[props.variant ?? "primary"]} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
     >

@@ -1,0 +1,142 @@
+import { signal } from "nsh";
+import {
+  CampusSession,
+  type JsDashboardSummary,
+  type JsPortalLoginResult,
+  type JsProviderSummary,
+  type JsSessionSnapshot,
+} from "camp-net-native";
+import { showToast } from "../ui";
+
+const EMPTY_SNAPSHOT: JsSessionSnapshot = {
+  authenticated: false,
+  loading: false,
+  viaWebvpn: false,
+  providerId: "ustb",
+  activeUsername: "",
+  lastError: null,
+  dashboard: null,
+};
+
+let sessionInstance: CampusSession | null = null;
+let unlistenState: (() => void) | null = null;
+
+const snapshotSignal = signal<JsSessionSnapshot>(EMPTY_SNAPSHOT);
+const activeProviderSignal = signal<JsProviderSummary | null>(null);
+const portalBusySignal = signal(false);
+
+export function ensureSession(providerId?: string, dataDir?: string): CampusSession {
+  if (!sessionInstance) {
+    sessionInstance = new CampusSession(providerId ?? null, dataDir ?? null);
+    snapshotSignal.set(sessionInstance.getSnapshot());
+    activeProviderSignal.set(sessionInstance.activeProviderSummary());
+    unlistenState = sessionInstance.onStateChange((snap) => {
+      snapshotSignal.set(snap);
+    });
+  }
+  return sessionInstance;
+}
+
+export function disposeSessionStore(): void {
+  if (unlistenState) {
+    unlistenState();
+    unlistenState = null;
+  }
+  if (sessionInstance) {
+    sessionInstance.dispose();
+    sessionInstance = null;
+  }
+  snapshotSignal.set(EMPTY_SNAPSHOT);
+  activeProviderSignal.set(null);
+}
+
+export function sessionSnapshot(): JsSessionSnapshot {
+  return snapshotSignal();
+}
+
+export function activeProvider(): JsProviderSummary | null {
+  return activeProviderSignal();
+}
+
+export function isPortalBusy(): boolean {
+  return portalBusySignal();
+}
+
+export function switchSessionProvider(providerId: string): JsProviderSummary | null {
+  const s = ensureSession();
+  try {
+    const summary = s.setProvider(providerId);
+    activeProviderSignal.set(summary);
+    showToast(`已切换高校配置：${summary.name}`, "info");
+    return summary;
+  } catch (err) {
+    showToast("切换配置失败", "error", String(err));
+    return null;
+  }
+}
+
+export async function loginSelfService(
+  username: string,
+  password: string,
+  viaWebvpn: boolean,
+): Promise<JsDashboardSummary | null> {
+  const s = ensureSession();
+  try {
+    const dash = await s.login(username, password, viaWebvpn);
+    showToast(viaWebvpn ? "WebVPN 登录成功" : "校园网账号登录成功", "success");
+    return dash;
+  } catch (err) {
+    showToast("登录失败", "error", String(err));
+    return null;
+  }
+}
+
+export async function loginCampusPortal(
+  username: string,
+  password: string,
+): Promise<JsPortalLoginResult | null> {
+  const s = ensureSession();
+  portalBusySignal.set(true);
+  try {
+    const res = await s.portalLogin(username, password);
+    showToast(
+      res.message || "校园网 Wi-Fi 认证成功",
+      "success",
+      res.viaIpv6 ? `IPv6 隧道认证 · 第 ${res.attempts} 次尝试` : `直连认证 · 第 ${res.attempts} 次尝试`,
+    );
+    return res;
+  } catch (err) {
+    showToast("Wi-Fi 认证未通过", "error", String(err));
+    return null;
+  } finally {
+    portalBusySignal.set(false);
+  }
+}
+
+export async function refreshDashboard(): Promise<JsDashboardSummary | null> {
+  const s = ensureSession();
+  try {
+    return await s.refreshDashboard();
+  } catch (err) {
+    showToast("刷新状态失败", "error", String(err));
+    return null;
+  }
+}
+
+export async function kickOnlineDevice(sessionId: string): Promise<boolean> {
+  const s = ensureSession();
+  try {
+    await s.kickDevice(sessionId);
+    showToast("设备已下线", "success");
+    return true;
+  } catch (err) {
+    showToast("踢出设备失败", "error", String(err));
+    return false;
+  }
+}
+
+export async function logoutSession(): Promise<void> {
+  const s = ensureSession();
+  await s.logout();
+  showToast("已退出登录", "info");
+}
