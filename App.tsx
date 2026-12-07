@@ -2,6 +2,7 @@ import { Text, View, mount, platform } from "nsh";
 import { Window } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
+import { AnalyticsPage } from "./src/pages/AnalyticsPage";
 import { GalleryPage } from "./src/pages/GalleryPage";
 import { OverviewPage } from "./src/pages/OverviewPage";
 import {
@@ -42,7 +43,7 @@ function renderActiveRoute(route: AppRoute) {
     case "overview":
       return <OverviewPage />;
     case "analytics":
-      return <PagePlaceholder title="流量账单与电费" route={route} />;
+      return <AnalyticsPage />;
     case "devices":
       return <PagePlaceholder title="设备与 MAC 管理" route={route} />;
     case "tools":
