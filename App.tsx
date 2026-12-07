@@ -3,6 +3,7 @@ import { Window } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { AnalyticsPage } from "./src/pages/AnalyticsPage";
+import { DevicesPage } from "./src/pages/DevicesPage";
 import { GalleryPage } from "./src/pages/GalleryPage";
 import { OverviewPage } from "./src/pages/OverviewPage";
 import {
@@ -45,7 +46,7 @@ function renderActiveRoute(route: AppRoute) {
     case "analytics":
       return <AnalyticsPage />;
     case "devices":
-      return <PagePlaceholder title="设备与 MAC 管理" route={route} />;
+      return <DevicesPage />;
     case "tools":
       return <PagePlaceholder title="网络工具箱" route={route} />;
     case "settings":
