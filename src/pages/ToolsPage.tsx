@@ -10,13 +10,14 @@ import {
   publicIpState,
   webvpnResultState,
 } from "../store";
-import { Badge, Button, Card, EmptyState, Icon, Input, SectionHeader, showToast } from "../ui";
+import { Badge, Button, Card, EmptyState, Icon, Input, PageBottomInset, SectionHeader, showToast } from "../ui";
 
 /**
  * Network diagnostic & utility toolbox covering campus Speedtest targets,
  * dual-stack public IP probing, IP geolocation lookup, and WebVPN URL translation.
  */
 export function ToolsPage() {
+  const bottomInset = PageBottomInset();
   const provider = () => activeProvider();
   const caps = () => provider()?.capabilities;
 
@@ -47,7 +48,7 @@ export function ToolsPage() {
   const activeSiteUrl = () => selectedSiteUrl() || sites()[0]?.url || "";
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="tools-page">
+    <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="tools-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="网络工具箱"

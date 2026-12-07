@@ -45,6 +45,7 @@ import {
   Tabs,
   type DateRangePreset,
   type MultiSeriesRow,
+  PageBottomInset,
 } from "../ui";
 import { formatFlowMb } from "./OverviewPage";
 
@@ -89,6 +90,7 @@ function formatMetricCell(bucket: DailyBucket, metric: MonthlyMetricKey): string
  * Annual Bill, 9-Metric Activity Heatmap, and Dormitory Electric Balance Ledger.
  */
 export function AnalyticsPage() {
+  const bottomInset = PageBottomInset();
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -288,7 +290,7 @@ export function AnalyticsPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="analytics-page">
+    <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="analytics-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="流量账单与宿舍电费"

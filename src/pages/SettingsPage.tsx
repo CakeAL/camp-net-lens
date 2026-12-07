@@ -37,6 +37,7 @@ import {
   Switch,
   confirmAlert,
   showToast,
+  PageBottomInset,
 } from "../ui";
 
 /**
@@ -44,6 +45,7 @@ import {
  * legacy config migration, and OneDrive PKCE backup.
  */
 export function SettingsPage() {
+  const bottomInset = PageBottomInset();
   const importModalOpen = signal(false);
   const legacyModalOpen = signal(false);
   const tomlDraft = signal("");
@@ -128,7 +130,7 @@ export function SettingsPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="settings-page">
+    <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="settings-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="配置与主题中心"

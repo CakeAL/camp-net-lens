@@ -1,4 +1,4 @@
-import { Text, View, effect, keyboardFrame, platform, reduceMotion, safeArea, untracked, type JSX } from "nsh";
+import { Text, View, effect, keyboardFrame, platform, reduceMotion, safeArea, signal, untracked, type JSX } from "nsh";
 import { BackHandler, TabBar, isAvailable as mobileAvailable } from "nsh/mobile";
 import {
   PRIMARY_NAV_ITEMS,
@@ -8,7 +8,7 @@ import {
   sessionSnapshot,
   type AppRoute,
 } from "../store";
-import { Button, Icon, NavPage, NavStack, createNavStack } from "../ui";
+import { Button, Icon, NavPage, NavStack, PageBottomInset, createNavStack } from "../ui";
 import type { ShellProps } from "./DesktopShell";
 import { PageEntrance } from "./PageEntrance";
 
@@ -51,10 +51,12 @@ export function MobileShell(props: ShellProps) {
   const kbd = () => keyboardFrame();
   const nativeIosBar = mobileAvailable && platform.os === "ios";
   const showTabs = () => activeRoute() !== "gallery" && activeRoute() !== "about";
+  const tabBarHeight = signal(0);
+  const pageBottomInset = () => nativeIosBar && showTabs() ? tabBarHeight() : 0;
 
   return (
     <View
-      class="flex-1 bg-background"
+      class="relative flex-1 bg-background"
       style={{
         paddingTop: mobileAvailable ? 0 : insets().top,
         paddingBottom: kbd().height > 0 ? kbd().height : 0,
@@ -127,8 +129,10 @@ export function MobileShell(props: ShellProps) {
                 class="flex-1 min-w-0 bg-background"
                 style={{ paddingLeft: insets().left, paddingRight: insets().right }}
               >
-                {route === "about" || route === "gallery" ? props.renderPage(route) :
-                  <PageEntrance>{props.renderPage(route)}</PageEntrance>}
+                <PageBottomInset.Provider value={pageBottomInset}>
+                  {route === "about" || route === "gallery" ? props.renderPage(route) :
+                    <PageEntrance>{props.renderPage(route)}</PageEntrance>}
+                </PageBottomInset.Provider>
               </View>
             </NavPage>
           )}
@@ -137,6 +141,10 @@ export function MobileShell(props: ShellProps) {
 
       <If when={mobileAvailable && showTabs()}>
         <TabBar
+          testID="mobile-tab-bar"
+          class={nativeIosBar ? "absolute inset-x-0" : undefined}
+          style={nativeIosBar ? { bottom: kbd().height } : undefined}
+          onLayout={nativeIosBar ? ({ bounds }) => tabBarHeight.set(bounds.size.height) : undefined}
           items={PRIMARY_NAV_ITEMS.map((item) => ({
             title: item.shortLabel,
             icon: platform.os === "android" ? item.androidDrawable : item.iosSymbol,

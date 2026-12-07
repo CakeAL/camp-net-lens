@@ -37,4 +37,4 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { Icon, type IconName, type IconProps, type IconTone } from "./Icon";
-export { createNavStack, NavPage, NavStack } from "./Navigation";
+export { createNavStack, NavPage, NavStack, PageBottomInset } from "./Navigation";

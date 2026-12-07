@@ -23,6 +23,7 @@ import {
   ProgressRing,
   SectionHeader,
   confirmAlert,
+  PageBottomInset,
 } from "../ui";
 
 /** Formats traffic in MB into readable GB or MB string. */
@@ -54,6 +55,7 @@ function formatTimestampMs(ms: number): string {
  * active online devices with kick confirmation, and virtualized recent session history.
  */
 export function OverviewPage() {
+  const bottomInset = PageBottomInset();
   const switcherOpen = signal(false);
 
   const snap = () => sessionSnapshot();
@@ -82,7 +84,7 @@ export function OverviewPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="overview-page">
+    <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="overview-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <If when={snap().authenticated && Boolean(dash())} else={<LoginCard />}>
           <View class="gap-4">

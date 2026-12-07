@@ -29,6 +29,7 @@ import {
   SectionHeader,
   confirmAlert,
   showToast,
+  PageBottomInset,
 } from "../ui";
 
 function normalizeMacHex(mac: string): string {
@@ -40,6 +41,7 @@ function normalizeMacHex(mac: string): string {
  * graceful mobile privacy fallback, bound MAC management, and illustrated OS guides.
  */
 export function DevicesPage() {
+  const bottomInset = PageBottomInset();
   const editingMac = signal<JsBoundMac | null>(null);
   const aliasInput = signal("");
   const localProbeOpen = signal(false);
@@ -112,7 +114,7 @@ export function DevicesPage() {
   };
 
   return (
-    <Scroll class="flex-1 bg-transparent" testID="devices-page">
+    <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="devices-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <SectionHeader
           title="设备与 MAC 地址管理"
