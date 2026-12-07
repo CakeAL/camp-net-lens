@@ -1,4 +1,4 @@
-import { openUrl, signal } from "nsh";
+import { appInfo, openUrl, signal } from "nsh";
 import { checkForUpdate, downloadUpdate, installAndRestart, type AppUpdate } from "nsh/updater";
 import {
   NetTools,
@@ -19,6 +19,9 @@ import {
   sessionSnapshot,
   switchSessionProvider,
 } from "./sessionStore";
+
+export const PROJECT_REPOSITORY = "https://github.com/CakeAL/camp-net-lens";
+export const PROJECT_RELEASES = `${PROJECT_REPOSITORY}/releases`;
 
 const DEFAULT_SETTINGS: JsAppSettings = {
   activeProviderId: "ustb",
@@ -42,6 +45,7 @@ const providersSignal = signal<JsProviderSummary[]>([]);
 const pkceChallengeSignal = signal<JsPkceAuthChallenge | null>(null);
 const updateInfoSignal = signal<AppUpdate | null>(null);
 const updaterStatusSignal = signal("");
+const updateCheckingSignal = signal(false);
 const wallpaperSignal = signal<string | null>(null);
 const wallpaperBusySignal = signal(false);
 
@@ -103,6 +107,10 @@ export function availableUpdate(): AppUpdate | null {
 
 export function updaterStatusText(): string {
   return updaterStatusSignal();
+}
+
+export function updateChecking(): boolean {
+  return updateCheckingSignal();
 }
 
 export function activeAccount(): JsAccountCredential | null {
@@ -310,20 +318,29 @@ export async function downloadSettingsFromOneDrive(codeOrUrl: string): Promise<b
   }
 }
 
-export async function checkAppUpdate(): Promise<void> {
-  updaterStatusSignal.set("正在检查更新...");
+export async function checkAppUpdate(automatic = false): Promise<void> {
+  if (appInfo().development) {
+    if (!automatic) await openUrl(PROJECT_RELEASES);
+    return;
+  }
+  if (updateCheckingSignal()) return;
+  updateCheckingSignal.set(true);
   try {
+    if (!await SyncTools.recordUpdateCheck(!automatic, null)) return;
+    updaterStatusSignal.set("正在检查更新…");
     const found = await checkForUpdate();
     updateInfoSignal.set(found);
     if (!found) {
       updaterStatusSignal.set("当前已是最新版本");
-      showToast("当前已是最新版本", "info");
+      if (!automatic) showToast("当前已是最新版本", "info");
     } else {
       updaterStatusSignal.set(`发现新版本 v${found.version}`);
       showToast(`发现新版本 v${found.version}`, "info");
     }
   } catch (err) {
-    updaterStatusSignal.set(`检查失败: ${String(err)}`);
+    updaterStatusSignal.set(`检查更新失败：${String(err)}`);
+  } finally {
+    updateCheckingSignal.set(false);
   }
 }
 
@@ -333,9 +350,7 @@ export async function downloadAndInstallAppUpdate(): Promise<void> {
     return;
   }
   if (!found.canInstall) {
-    if (found.url) {
-      await openUrl(found.url);
-    }
+    await openUrl(PROJECT_RELEASES);
     return;
   }
   try {

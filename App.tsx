@@ -1,4 +1,4 @@
-import { View, mount, platform } from "nsh";
+import { View, appInfo, effect, mount, platform, untracked } from "nsh";
 import { Window, type Backdrop } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
@@ -12,6 +12,7 @@ import { ToolsPage } from "./src/pages/ToolsPage";
 import {
   appSettings,
   bootstrapAppSettings,
+  checkAppUpdate,
   ensureSession,
   type AppRoute,
 } from "./src/store";
@@ -44,6 +45,12 @@ const windowBackdrop = (): Backdrop =>
 export function App() {
   ensureSession();
   void bootstrapAppSettings();
+  effect(() => {
+    if (appInfo().development) return;
+    untracked(() => void checkAppUpdate(true));
+    const timer = setInterval(() => void checkAppUpdate(true), 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  });
 
   return (
     <View

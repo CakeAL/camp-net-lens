@@ -3,6 +3,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    time::{Duration, SystemTime},
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -79,6 +80,29 @@ impl SettingsStore {
             Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
             Err(err) => Err(CampNetError::Storage(err.to_string())),
         }
+    }
+
+    /// Records an update check if seven days have passed, or if requested manually.
+    pub fn record_update_check(&self, manual: bool) -> Result<bool, CampNetError> {
+        let path = self.directory().join("last-update-check");
+        if !manual {
+            match fs::metadata(&path).and_then(|metadata| metadata.modified()) {
+                Ok(last)
+                    if SystemTime::now()
+                        .duration_since(last)
+                        .is_ok_and(|age| age < Duration::from_secs(7 * 24 * 60 * 60)) =>
+                {
+                    return Ok(false);
+                }
+                Ok(_) => {}
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+                Err(err) => return Err(CampNetError::Storage(err.to_string())),
+            }
+        }
+        fs::create_dir_all(self.directory())
+            .and_then(|()| fs::write(path, []))
+            .map_err(|err| CampNetError::Storage(err.to_string()))?;
+        Ok(true)
     }
 
     /// Opens the local settings directory with the system file manager.

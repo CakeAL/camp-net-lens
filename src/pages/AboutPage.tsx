@@ -5,11 +5,14 @@ import rednoteImg from "../../assets/qr_code/rednote.jpg";
 import bilibiliImg from "../../assets/qr_code/bilibili.jpg";
 import frequentDisconnectImg from "../../assets/guides/frequent-disconnect.jpg";
 import {
+  PROJECT_RELEASES,
+  PROJECT_REPOSITORY,
   activeProvider,
   availableUpdate,
   checkAppUpdate,
   downloadAndInstallAppUpdate,
   navigateTo,
+  updateChecking,
   updaterStatusText,
 } from "../store";
 import { Button, Card, Collapsible, Icon, SectionHeader } from "../ui";
@@ -53,15 +56,19 @@ export function AboutPage() {
               variant="outline"
               label="检查更新"
               testID="btn-about-check-update"
+              busy={updateChecking()}
               class="w-full"
               onPress={() => void checkAppUpdate()}
             >
               <Icon name="refresh-cw" size={14} tone="foreground" />
             </Button>
+            <Text class="text-xs text-muted-foreground">默认每 7 天自动检查更新。</Text>
 
             <If when={Boolean(updaterStatusText())}>
               <View class="flex-row flex-wrap items-center justify-between gap-2 px-1">
-                <Text class="text-xs text-muted-foreground">{updaterStatusText()}</Text>
+                <Text class="text-xs text-muted-foreground" accessibilityLiveRegion="polite">
+                  {updaterStatusText()}
+                </Text>
                 <If when={Boolean(availableUpdate())}>
                   <Button
                     size="sm"
@@ -84,7 +91,7 @@ export function AboutPage() {
               variant="outline"
               label="前往 GitHub Issues"
               class="flex-1 min-w-44"
-              onPress={() => void openUrl("https://github.com/CakeAL/ustb-wifi-tools/issues")}
+              onPress={() => void openUrl(`${PROJECT_REPOSITORY}/issues`)}
             >
               <Icon name="external-link" size={14} tone="foreground" />
             </Button>
@@ -92,7 +99,7 @@ export function AboutPage() {
               variant="outline"
               label="查看源代码仓库"
               class="flex-1 min-w-44"
-              onPress={() => void openUrl("https://github.com/CakeAL/ustb-wifi-tools/")}
+              onPress={() => void openUrl(PROJECT_REPOSITORY)}
             >
               <Icon name="github" size={14} tone="foreground" />
             </Button>
@@ -126,14 +133,6 @@ export function AboutPage() {
           description="作者：CakeAL — 一个来自 USTB 计院物联网工程的老东西"
         >
           <View class="flex-row flex-wrap gap-2 pb-1">
-            <Button
-              size="sm"
-              variant="outline"
-              label="GitHub @CakeAL"
-              onPress={() => void openUrl("https://github.com/CakeAL/")}
-            >
-              <Icon name="github" size={13} tone="foreground" />
-            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -289,7 +288,7 @@ export function AboutPage() {
               variant="ghost"
               label="历史更新记录 (CHANGELOG)"
               onPress={() =>
-                void openUrl("https://github.com/CakeAL/ustb-wifi-tools/blob/main/CHANGELOG.md")
+                void openUrl(PROJECT_RELEASES)
               }
             >
               <Icon name="external-link" size={12} tone="muted" />

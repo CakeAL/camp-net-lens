@@ -47,6 +47,21 @@ impl SyncTools {
             .map_err(|err| err.to_string())?
     }
 
+    /// Returns whether an update check should run and records its time if due or manual.
+    pub async fn record_update_check(
+        manual: bool,
+        data_dir: Option<String>,
+    ) -> Result<bool, String> {
+        let store = SettingsStore::new(resolve_data_dir(data_dir).join("settings.json"));
+        blocking(move || {
+            store
+                .record_update_check(manual)
+                .map_err(|err| err.to_string())
+        })
+        .await
+        .map_err(|err| err.to_string())?
+    }
+
     /// Loads persisted application settings from local storage.
     pub async fn load_settings(data_dir: Option<String>) -> Result<JsAppSettings, String> {
         let path = resolve_data_dir(data_dir).join("settings.json");

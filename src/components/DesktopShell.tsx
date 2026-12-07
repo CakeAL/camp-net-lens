@@ -33,7 +33,7 @@ export function DesktopShell(props: ShellProps) {
       {
         label: "Camp Net Lens",
         submenu: [
-          { role: "about" },
+          { label: "关于 Camp Net Lens", onSelect: () => navigateTo("about") },
           { type: "separator" },
           { role: "hide" },
           { role: "hideOthers" },

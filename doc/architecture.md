@@ -97,7 +97,7 @@ camp-net-lens/
         ├── AnalyticsPage.tsx     # 用量：年度扣费账单、每日在线详情、月度热力日历、宿舍电费统计
         ├── DevicesPage.tsx       # 设备：MAC 列表、别名编辑、本机匹配高亮、一键解绑、固定 MAC 教程
         ├── ToolsPage.tsx         # 工具：校内外测速、公网 IP/归属地查询、WebVPN 双向转换、快捷入口
-        ├── SettingsPage.tsx      # 设置：高校配置管理、OneDrive 同步、外观定制、更新检查、Tips & 关于
+        ├── SettingsPage.tsx      # 设置：高校配置管理、OneDrive 同步、外观和本地配置目录
         └── GalleryPage.tsx       # 开发态 UI 组件画廊（展示 src/ui/ 全量变体与 Light/Dark 状态）
 ```
 
@@ -241,8 +241,8 @@ fn native(registry: &mut Registry) {
 | `UnbindMacs.vue`：MAC 列表、别名编辑、本机 MAC 高亮、一键解绑、固定 MAC 图文教程 | **设备 (`DevicesPage`)** | 行内别名编辑保留失焦保存与乐观状态提示；教程改为内置 `Sheet`/`Dialog` 分平台指南 |
 | `SpeedTest.vue`：6 个测速站点 + 公网 IPv4/IPv6 探测与复制 + IP 归属地查询 | **工具 (`ToolsPage`)** | 卡片内直接发起测速（内置 WebView 或外部打开）、一键复制 IP、输入框防抖/回车查询归属地 |
 | `OtherTools.vue`：WebVPN 链接双向转换 | **工具 (`ToolsPage`)** | 支持自动识别输入方向或双栏实时双向转换 + 一键复制 |
-| `Login.vue`：OneDrive 云端同步、背景图/模糊/透明度、打开配置目录、检查更新 | **设置 (`SettingsPage`)** | 统一收口到设置页“账号与同步”、“外观与个性化”、“高级与数据目录”分组 |
-| `About.vue` & `Login.vue`：更改密码、使用指南、Radius 排查、省流 Tips、关于 | **设置 (`SettingsPage` - 帮助与关于)** | 外部链接使用 `role="link"` + `openUrl`，排查指南与收款码/版本更新集成在帮助面板 |
+| `Login.vue`：OneDrive 云端同步、壁纸与不透明度、打开配置目录 | **设置 (`SettingsPage`)** | 桌面壁纸存放在本机配置目录，系统毛玻璃与壁纸独立 |
+| `About.vue` & `Login.vue`：更改密码、使用指南、Radius 排查、省流 Tips、关于与版本更新 | **关于与帮助 (`AboutPage`)** | 启动时及运行期间按距上次检查满七天执行自动检查，手动检查与发布记录使用当前仓库 |
 
 ---
 

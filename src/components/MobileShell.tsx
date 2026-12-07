@@ -1,4 +1,4 @@
-import { Text, View, keyboardFrame, safeArea, type JSX } from "nsh";
+import { Text, View, effect, keyboardFrame, platform, safeArea, untracked, type JSX } from "nsh";
 import { BackHandler, TabBar, isAvailable as mobileAvailable } from "nsh/mobile";
 import {
   PRIMARY_NAV_ITEMS,
@@ -18,24 +18,22 @@ import type { ShellProps } from "./DesktopShell";
 export function MobileShell(props: ShellProps) {
   const nav = createNavStack<AppRoute>(["overview"]);
 
-  const syncRoute = (route: AppRoute) => {
-    navigateTo(route);
-    if (route === "gallery" || route === "about") {
-      nav.setRoutes(["settings", route]);
-    } else {
-      nav.setRoutes([route]);
-    }
-  };
+  effect(() => {
+    const route = activeRoute();
+    untracked(() => nav.setRoutes(
+      route === "gallery" ? ["settings", route] :
+      route === "about" ? ["overview", route] : [route],
+    ));
+  });
 
   if (mobileAvailable) {
     BackHandler.on("press", () => {
       if (nav.routes().length > 1) {
         nav.pop();
-        navigateTo("settings");
         return true;
       }
       if (activeRoute() !== "overview") {
-        syncRoute("overview");
+        navigateTo("overview");
         return true;
       }
       return false;
@@ -43,14 +41,14 @@ export function MobileShell(props: ShellProps) {
   }
 
   const selectedIndex = () => {
-    const cur =
-      activeRoute() === "gallery" || activeRoute() === "about" ? "settings" : activeRoute();
+    const cur = activeRoute() === "gallery" ? "settings" : activeRoute();
     const idx = PRIMARY_NAV_ITEMS.findIndex((i) => i.id === cur);
     return idx >= 0 ? idx : 0;
   };
 
   const insets = () => safeArea();
   const kbd = () => keyboardFrame();
+  const headerTarget = platform.os === "android" ? "min-w-12 min-h-12" : "min-w-11 min-h-11";
 
   return (
     <View
@@ -81,6 +79,20 @@ export function MobileShell(props: ShellProps) {
                     : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "Camp Net Lens")
               }
               headerClass="bg-card text-foreground"
+
+              headerLeft={
+                route === "overview" ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    accessibilityLabel="关于与帮助"
+                    onPress={() => navigateTo("about")}
+                    class={headerTarget}
+                  >
+                    <Icon name="info" size={18} tone="foreground" />
+                  </Button>
+                ) : undefined
+              }
               headerRight={
                 <Button
                   variant="ghost"
@@ -88,16 +100,11 @@ export function MobileShell(props: ShellProps) {
                   accessibilityLabel="刷新数据"
                   busy={sessionSnapshot().loading}
                   onPress={() => void refreshDashboard()}
-                  class="min-w-11 min-h-11"
+                  class={headerTarget}
                 >
                   <Icon name="refresh-cw" size={18} tone="foreground" />
                 </Button>
               }
-              onDismiss={() => {
-                if (route === "gallery" || route === "about") {
-                  navigateTo("settings");
-                }
-              }}
             >
               <View class="flex-1 bg-background">{props.renderPage(route)}</View>
             </NavPage>
@@ -116,7 +123,7 @@ export function MobileShell(props: ShellProps) {
           onChange={(ev) => {
             const chosen = PRIMARY_NAV_ITEMS[ev.index];
             if (chosen) {
-              syncRoute(chosen.id);
+              navigateTo(chosen.id);
             }
           }}
         />
@@ -133,7 +140,7 @@ export function MobileShell(props: ShellProps) {
               <Button
                 variant="ghost"
                 accessibilityLabel={item().label}
-                onPress={() => syncRoute(item().id)}
+                onPress={() => navigateTo(item().id)}
                 class="min-w-12 min-h-11 px-2"
               >
                 <View class="items-center gap-0.5">

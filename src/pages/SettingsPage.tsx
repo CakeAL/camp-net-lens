@@ -1,5 +1,5 @@
 import { Clipboard, Picker, Scroll, Text, View, WebView, openUrl, platform, signal } from "nsh";
-import { BridgeInfo, ProviderStore } from "camp-net-native";
+import { ProviderStore } from "camp-net-native";
 import {
   ACCENT_PRESETS,
   accentModeSignal,
@@ -9,11 +9,8 @@ import {
 import {
   activeProvider,
   appSettings,
-  availableUpdate,
   beginOneDriveChallenge,
   changeWallpaper,
-  checkAppUpdate,
-  downloadAndInstallAppUpdate,
   downloadSettingsFromOneDrive,
   importLegacyConfigJson,
   importProviderConfig,
@@ -24,7 +21,6 @@ import {
   removeCustomProvider,
   selectProvider,
   updateSettings,
-  updaterStatusText,
   uploadSettingsToOneDrive,
   wallpaperBusy,
   wallpaperSource,
@@ -45,7 +41,7 @@ import {
 
 /**
  * Settings workspace managing campus TOML providers, Proposal A + System Accent appearance,
- * legacy config migration, OneDrive PKCE backup, and NSH app updates.
+ * legacy config migration, and OneDrive PKCE backup.
  */
 export function SettingsPage() {
   const importModalOpen = signal(false);
@@ -136,7 +132,7 @@ export function SettingsPage() {
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="配置与主题中心"
-          subtitle="声明式高校 TOML 管理、动态系统强调色适配、OneDrive PKCE 云同步与软件更新"
+          subtitle="声明式高校 TOML 管理、动态系统强调色适配与 OneDrive 云同步"
         />
 
         {/* Campus Provider Management */}
@@ -452,42 +448,9 @@ export function SettingsPage() {
           </Card>
         </If>
 
-        {/* Quick Links & Updater */}
-        <Card
-          title="应用更新与关于"
-          description={`Camp Net Lens · 原生桥接 v${BridgeInfo.version()} · 基于 NSH Mixed Mode`}
-          headerRight={
-            <View class="flex-row gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                label="关于与使用技巧"
-                testID="btn-open-about"
-                onPress={() => navigateTo("about")}
-              >
-                <Icon name="info" size={14} tone="foreground" />
-              </Button>
-              <Button size="sm" variant="outline" label="检查更新" onPress={() => void checkAppUpdate()}>
-                <Icon name="refresh-cw" size={14} tone="foreground" />
-              </Button>
-            </View>
-          }
-        >
-          <If when={Boolean(updaterStatusText())}>
-            <View class="flex-row items-center justify-between gap-2">
-              <Text class="text-xs text-muted-foreground">{updaterStatusText()}</Text>
-              <If when={Boolean(availableUpdate())}>
-                <Button
-                  size="sm"
-                  label={availableUpdate()?.canInstall ? "下载并安装" : "查看发布页"}
-                  onPress={() => void downloadAndInstallAppUpdate()}
-                />
-              </If>
-            </View>
-          </If>
-
-          <If when={(activeProvider()?.links.length ?? 0) > 0}>
-            <View class="flex-row flex-wrap gap-2 pt-1">
+        <If when={(activeProvider()?.links.length ?? 0) > 0}>
+          <Card title="校园网链接">
+            <View class="flex-row flex-wrap gap-2">
               <Each of={activeProvider()?.links ?? []}>
                 {(link) => (
                   <Button
@@ -501,8 +464,8 @@ export function SettingsPage() {
                 )}
               </Each>
             </View>
-          </If>
-        </Card>
+          </Card>
+        </If>
 
         {/* Import Provider TOML Modal */}
         <Dialog

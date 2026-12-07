@@ -127,6 +127,8 @@
 | 窗口半透明材质切换 | NSH `<Window transparent backdrop>` | 即时原生材质切换（macOS `sidebar` / Windows `window`） | 无动效 |
 | 选择、清除壁纸与调整不透明度 | Image 与语义表面同步重绘 | 即时更新，保持与系统材质开关独立 | 无动效 |
 | 打开配置文件夹 | 系统文件管理器 | 系统窗口切换，失败沿用全局 Toast | 应用内无动效 |
+| 检查更新的进度与结果 | Button 忙碌状态、行内状态、Toast | 进度文字即时刷新，新版本通知沿用全局 Toast | 状态即时显示 |
+| 手机关于页滚动 | `Scroll` 纵向手势 | 内容受视口宽度约束，移动端边缘滚动不回弹 | 跟随系统滚动设置 |
 | 导入高校配置结果横幅 | `Motion` | `fast` (`180ms`) 滑入 | 即时显示 |
 | 排查 Tips / 赞助与社交二维码折叠 | `nsh/base` `Collapsible` `reveal` | `Collapsible` 原生高度弹簧展开（180ms 临界阻尼） | `reveal={!reduceMotion()}` 即时展开 |
 | 日期与范围选择弹窗 | `nsh/base` `DatePicker` | 桌面端悬浮日历、移动端底部 Sheet 原生过渡 | 即时开关 |
