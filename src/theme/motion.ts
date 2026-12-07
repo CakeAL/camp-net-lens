@@ -7,6 +7,8 @@ import type { PlotMotion } from "nsh/base/plot";
  */
 export const MOTION = {
   micro: { duration: 120 },
+  fast: { duration: 180 },
+  base: { duration: 240 },
   panel: { duration: 220 },
   spring: { stiffness: 320, damping: 28 },
   sheet: { duration: 280 },

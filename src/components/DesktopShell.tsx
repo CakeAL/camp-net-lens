@@ -1,4 +1,4 @@
-import { Image, View, Text, keymap, platform, type JSX } from "nsh";
+import { Image, LayoutAnimation, View, Text, keymap, platform, reduceMotion, type JSX } from "nsh";
 import {
   Menu,
   isAvailable as desktopAvailable,
@@ -16,7 +16,8 @@ import {
   wallpaperSource,
   type AppRoute,
 } from "../store";
-import { Badge, Button, Icon, TooltipBubble } from "../ui";
+import { Badge, Button, Icon, TooltipBubble, type IconName } from "../ui";
+import { MOTION } from "../theme/motion";
 import { PageEntrance } from "./PageEntrance";
 
 export interface ShellProps {
@@ -29,6 +30,17 @@ export interface ShellProps {
  * global keyboard shortcuts, and optional translucent wallpaper backdrop.
  */
 export function DesktopShell(props: ShellProps) {
+  const collapsed = () => appSettings().sidebarCollapsed;
+  const toggleSidebar = () => {
+    if (!reduceMotion()) {
+      LayoutAnimation.configureNext({
+        duration: MOTION.base.duration,
+        update: { type: "easeInEaseOut" },
+      });
+    }
+    void updateSettings({ sidebarCollapsed: !collapsed() });
+  };
+
   if (desktopAvailable) {
     Menu.setApplicationMenu([
       {
@@ -68,9 +80,7 @@ export function DesktopShell(props: ShellProps) {
           {
             label: "折叠侧边栏",
             shortcut: "mod+\\",
-            onSelect: () => {
-              void updateSettings({ sidebarCollapsed: !appSettings().sidebarCollapsed });
-            },
+            onSelect: toggleSidebar,
           },
         ],
       },
@@ -100,13 +110,19 @@ export function DesktopShell(props: ShellProps) {
     },
   });
 
-  const collapsed = () => appSettings().sidebarCollapsed;
   const bar = () => titleBar();
   const snap = () => sessionSnapshot();
   const provider = () => activeProvider();
   const translucent = () =>
     (platform.os === "macos" || platform.os === "windows") && appSettings().windowVibrancy;
   const hasWallpaper = () => Boolean(wallpaperSource());
+  const labelMotion = () => ({
+    opacity: collapsed() ? 0 : 1,
+    transitionProperty: reduceMotion() ? "none" : "opacity",
+    transitionDuration: MOTION.fast.duration,
+    transitionTimingFunction: "ease-out" as const,
+  });
+  const labelStyle = () => ({ ...labelMotion(), numberOfLines: 1 });
   const headerHeight = () => Math.max(44, bar().height || 44);
   const sidebarWidth = () =>
     collapsed()
@@ -114,6 +130,31 @@ export function DesktopShell(props: ShellProps) {
         ? Math.max(88, Math.ceil((bar().left || 72) + 12))
         : 68
       : 232;
+
+  const renderSidebarLabel = (
+    icon: IconName,
+    label: string,
+    selected = false,
+    compactText = false,
+  ) => (
+    <View
+      class="relative flex-row items-center"
+      style={{ width: sidebarWidth() - 18 }}
+    >
+      <View class={collapsed() ? "flex-1 items-center" : "w-9 items-center"}>
+        <Icon name={icon} size={16} tone={selected ? "primary" : "muted"} />
+      </View>
+      <Text
+        class={`absolute left-9 ${selected
+          ? "text-sm font-medium text-sidebar-accent-foreground"
+          : compactText ? "text-xs text-muted-foreground" : "text-sm text-sidebar-foreground"}`}
+        style={labelStyle()}
+        accessibilityElementsHidden={collapsed()}
+      >
+        {label}
+      </Text>
+    </View>
+  );
 
   return (
     <View class={translucent() ? "flex-1 bg-transparent relative" : "flex-1 bg-background relative"}>
@@ -134,7 +175,7 @@ export function DesktopShell(props: ShellProps) {
         <View
           class={`${
             translucent() ? "bg-sidebar/55" : hasWallpaper() ? "bg-sidebar/70" : "bg-sidebar"
-          } border-r border-sidebar-border justify-between pb-2 transition-all motion-reduce:transition-none`}
+          } shrink-0 overflow-hidden border-r border-sidebar-border justify-between pb-2`}
           style={{ width: sidebarWidth() }}
         >
           <View class="gap-2">
@@ -147,11 +188,13 @@ export function DesktopShell(props: ShellProps) {
                 paddingLeft: Math.max(14, bar().left > 0 ? bar().left + 8 : 14),
               }}
             >
-              <If when={!collapsed()}>
-                <Text class="text-xs font-semibold text-sidebar-foreground tracking-tight">
-                  Camp Net Lens
-                </Text>
-              </If>
+              <Text
+                class="text-xs font-semibold text-sidebar-foreground tracking-tight shrink-0"
+                style={labelStyle()}
+                accessibilityElementsHidden={collapsed()}
+              >
+                Camp Net Lens
+              </Text>
             </View>
 
             {/* Primary Navigation Items */}
@@ -165,30 +208,13 @@ export function DesktopShell(props: ShellProps) {
                     testID={`nav-${item().id}`}
                     tooltip={collapsed() ? <TooltipBubble text={item().label} /> : undefined}
                     onPress={() => navigateTo(item().id)}
-                    class={`w-full justify-start px-2.5 h-9 rounded-(--radius) ${
+                    class={`w-full px-0 h-9 rounded-(--radius) ${
                       activeRoute() === item().id
                         ? "bg-sidebar-accent border border-sidebar-border"
                         : "hover:bg-sidebar-accent/60"
                     }`}
                   >
-                    <View class="flex-row items-center gap-2.5 flex-1">
-                      <Icon
-                        name={item().icon}
-                        size={16}
-                        tone={activeRoute() === item().id ? "primary" : "muted"}
-                      />
-                      <If when={!collapsed()}>
-                        <Text
-                          class={
-                            activeRoute() === item().id
-                              ? "text-sm font-medium text-sidebar-accent-foreground flex-1"
-                              : "text-sm text-sidebar-foreground flex-1"
-                          }
-                        >
-                          {item().label}
-                        </Text>
-                      </If>
-                    </View>
+                    {renderSidebarLabel(item().icon, item().label, activeRoute() === item().id)}
                   </Button>
                 )}
               </Each>
@@ -197,8 +223,12 @@ export function DesktopShell(props: ShellProps) {
 
           {/* Footer: Provider pill + Collapse toggle */}
           <View class="px-2 gap-2">
-            <If when={!collapsed() && Boolean(provider())}>
-              <View class="px-2.5 py-2 rounded-(--radius) bg-card border border-border gap-1">
+            <If when={Boolean(provider())}>
+              <View
+                class="px-2.5 py-2 rounded-(--radius) bg-card border border-border gap-1 self-start"
+                style={labelMotion()}
+                accessibilityElementsHidden={collapsed()}
+              >
                 <Text class="text-xs font-medium text-foreground">{provider()?.name}</Text>
                 <View class="flex-row items-center gap-1.5">
                   <Badge
@@ -214,15 +244,11 @@ export function DesktopShell(props: ShellProps) {
               variant="ghost"
               size="sm"
               accessibilityLabel={collapsed() ? "展开侧边栏" : "收起侧边栏"}
-              onPress={() => void updateSettings({ sidebarCollapsed: !collapsed() })}
-              class="w-full justify-start px-2.5"
+              testID="sidebar-toggle"
+              onPress={toggleSidebar}
+              class="w-full px-0"
             >
-              <View class="flex-row items-center gap-2">
-                <Icon name="menu" size={15} tone="muted" />
-                <If when={!collapsed()}>
-                  <Text class="text-xs text-muted-foreground">收起侧边栏</Text>
-                </If>
-              </View>
+              {renderSidebarLabel("menu", "收起侧边栏", false, true)}
             </Button>
           </View>
         </View>

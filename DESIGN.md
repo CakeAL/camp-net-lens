@@ -81,7 +81,8 @@
 | 按钮/行悬停 | `transition-colors` | `instant` (`120ms ease-out`)，浅色 `bg-accent` 洗色 | 颜色即时切换 |
 | 按钮按下 | `transition-transform` | `active:scale-[0.97]`（IconButton `0.95`），`fast` (`180ms`) | `motion-reduce:active:scale-100` |
 | Switch 开关 | `transition-transform` + `transition-colors` | 轨道颜色与滑块位移 `fast` (`180ms`) | 即时跳转 |
-| 桌面侧边栏折叠/展开 | `LayoutAnimation` | `base` (`240ms ease-in-out`)，宽度 `216px <-> 64px` | 跳过 `LayoutAnimation`，直接切换 |
+| macOS 红绿灯定位 | `Window.titleBar.controlsOffset` | 距窗框左缘与上缘各 15pt，折叠与展开时定位保持一致 | 无动效 |
+| 桌面侧边栏折叠/展开 | `LayoutAnimation` | `base` (`240ms ease-in-out`) 连续调整侧栏与正文的宽度，图标移到收起后宽度中线，文字随收放淡出、淡入 | 宽度、图标与文字即时切换 |
 | 一级页面切换 | `createMotion` 进入过渡 | `panel` (`220ms ease-out`)，新页面从下方 12pt 上移并淡入，移动端二级页面沿用 NavStack 动画 | 即时切换 |
 | Dialog / AlertDialog / Sheet | `entering` / `exiting` 或 `*StartingStyle` | 入场 `slow` (`360ms ease-out`, `scale 0.97 -> 1`, `y 8 -> 0`)；退场 `base` (`240ms ease-in`) | 即时开关 |
 | Toast 通知 | `Motion` | 从边缘滑入 `fast` (`180ms ease-out`)，退场 `120ms` | 即时显隐 |

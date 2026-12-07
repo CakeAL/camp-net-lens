@@ -72,7 +72,11 @@ mount(() => (
   <Window
     id="main"
     title="Camp Net Lens"
-    titleBar={{ style: "hidden", height: 44 }}
+    titleBar={{
+      style: "hidden",
+      height: 44,
+      controlsOffset: platform.os === "macos" ? { x: 15, y: 15 } : undefined,
+    }}
     transparent={translucencyEnabled()}
     backdrop={windowBackdrop()}
     defaultSize={{ width: 1120, height: 740 }}
