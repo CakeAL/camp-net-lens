@@ -7,6 +7,7 @@ export type AppRoute =
   | "devices"
   | "tools"
   | "settings"
+  | "about"
   | "gallery";
 
 export interface NavDestination {
@@ -58,6 +59,18 @@ export const PRIMARY_NAV_ITEMS: readonly NavDestination[] = [
     icon: "settings",
     shortcut: "mod+5",
     iosSymbol: "gearshape",
+  },
+];
+
+export const DESKTOP_NAV_ITEMS: readonly NavDestination[] = [
+  ...PRIMARY_NAV_ITEMS,
+  {
+    id: "about",
+    label: "关于与帮助",
+    shortLabel: "关于",
+    icon: "info",
+    shortcut: "mod+6",
+    iosSymbol: "info.circle",
   },
 ];
 

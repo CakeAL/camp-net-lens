@@ -2,6 +2,7 @@ import { View, mount, platform } from "nsh";
 import { Window, type Backdrop } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
+import { AboutPage } from "./src/pages/AboutPage";
 import { AnalyticsPage } from "./src/pages/AnalyticsPage";
 import { DevicesPage } from "./src/pages/DevicesPage";
 import { GalleryPage } from "./src/pages/GalleryPage";
@@ -28,6 +29,8 @@ function renderActiveRoute(route: AppRoute) {
       return <ToolsPage />;
     case "settings":
       return <SettingsPage />;
+    case "about":
+      return <AboutPage />;
     case "gallery":
       return <GalleryPage />;
   }

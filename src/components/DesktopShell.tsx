@@ -5,7 +5,7 @@ import {
   titleBar,
 } from "nsh/desktop";
 import {
-  PRIMARY_NAV_ITEMS,
+  DESKTOP_NAV_ITEMS,
   activeProvider,
   activeRoute,
   appSettings,
@@ -91,6 +91,7 @@ export function DesktopShell(props: ShellProps) {
     "mod+3": () => navigateTo("devices"),
     "mod+4": () => navigateTo("tools"),
     "mod+5": () => navigateTo("settings"),
+    "mod+6": () => navigateTo("about"),
     "mod+,": () => navigateTo("settings"),
     "mod+r": () => {
       void refreshDashboard();
@@ -148,7 +149,7 @@ export function DesktopShell(props: ShellProps) {
 
             {/* Primary Navigation Items */}
             <View class="px-2 gap-1">
-              <Each of={[...PRIMARY_NAV_ITEMS]}>
+              <Each of={[...DESKTOP_NAV_ITEMS]}>
                 {(item) => (
                   <Button
                     variant="ghost"
@@ -236,7 +237,7 @@ export function DesktopShell(props: ShellProps) {
               <Text class="text-sm font-semibold text-foreground">
                 {activeRoute() === "gallery"
                   ? "组件与主题画廊"
-                  : (PRIMARY_NAV_ITEMS.find((i) => i.id === activeRoute())?.label ?? "总览")}
+                  : (DESKTOP_NAV_ITEMS.find((i) => i.id === activeRoute())?.label ?? "总览")}
               </Text>
               <If when={snap().viaWebvpn}>
                 <Badge label="WebVPN 隧道" variant="primary" />

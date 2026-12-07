@@ -20,8 +20,8 @@ export function MobileShell(props: ShellProps) {
 
   const syncRoute = (route: AppRoute) => {
     navigateTo(route);
-    if (route === "gallery") {
-      nav.setRoutes(["settings", "gallery"]);
+    if (route === "gallery" || route === "about") {
+      nav.setRoutes(["settings", route]);
     } else {
       nav.setRoutes([route]);
     }
@@ -43,7 +43,8 @@ export function MobileShell(props: ShellProps) {
   }
 
   const selectedIndex = () => {
-    const cur = activeRoute() === "gallery" ? "settings" : activeRoute();
+    const cur =
+      activeRoute() === "gallery" || activeRoute() === "about" ? "settings" : activeRoute();
     const idx = PRIMARY_NAV_ITEMS.findIndex((i) => i.id === cur);
     return idx >= 0 ? idx : 0;
   };
@@ -75,7 +76,9 @@ export function MobileShell(props: ShellProps) {
               title={
                 route === "gallery"
                   ? "主题与组件画廊"
-                  : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "Camp Net Lens")
+                  : route === "about"
+                    ? "关于与使用技巧"
+                    : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "Camp Net Lens")
               }
               headerClass="bg-card text-foreground"
               headerRight={
@@ -91,7 +94,7 @@ export function MobileShell(props: ShellProps) {
                 </Button>
               }
               onDismiss={() => {
-                if (route === "gallery") {
+                if (route === "gallery" || route === "about") {
                   navigateTo("settings");
                 }
               }}
@@ -109,7 +112,7 @@ export function MobileShell(props: ShellProps) {
             icon: item.iosSymbol,
           }))}
           selectedIndex={selectedIndex()}
-          hidden={activeRoute() === "gallery"}
+          hidden={activeRoute() === "gallery" || activeRoute() === "about"}
           onChange={(ev) => {
             const chosen = PRIMARY_NAV_ITEMS[ev.index];
             if (chosen) {

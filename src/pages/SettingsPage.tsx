@@ -1,4 +1,4 @@
-import { Clipboard, Picker, Scroll, Text, View, openUrl, signal } from "nsh";
+import { Clipboard, Picker, Scroll, Text, View, WebView, openUrl, platform, signal } from "nsh";
 import { BridgeInfo, ProviderStore } from "camp-net-native";
 import {
   ACCENT_PRESETS,
@@ -10,6 +10,7 @@ import {
   activeProvider,
   appSettings,
   availableUpdate,
+  beginOneDriveChallenge,
   checkAppUpdate,
   downloadAndInstallAppUpdate,
   downloadSettingsFromOneDrive,
@@ -20,7 +21,6 @@ import {
   providersList,
   removeCustomProvider,
   selectProvider,
-  startOneDriveAuth,
   updateSettings,
   updaterStatusText,
   uploadSettingsToOneDrive,
@@ -50,6 +50,39 @@ export function SettingsPage() {
   const tomlValidationNote = signal("");
   const legacyDraft = signal("");
   const oneDriveCodeInput = signal("");
+  const oneDriveWebViewOpen = signal(false);
+  const oneDriveAuthUrl = signal("");
+  const oneDriveSyncChoiceOpen = signal(false);
+  const webViewCapable = signal(false);
+
+  void WebView.available()
+    .then((ok) => webViewCapable.set(ok))
+    .catch(() => webViewCapable.set(false));
+
+  const supportsVibrancy = platform.os === "macos" || platform.os === "windows";
+  const caps = () => activeProvider()?.capabilities;
+
+  const launchOneDriveAuth = async () => {
+    const ch = beginOneDriveChallenge();
+    if (webViewCapable()) {
+      oneDriveAuthUrl.set(ch.authorizeUrl);
+      oneDriveWebViewOpen.set(true);
+    } else {
+      await openUrl(ch.authorizeUrl);
+      showToast("已在浏览器打开 Microsoft 登录页", "info", "完成授权后请粘贴回调 URL 到下方输入框。");
+    }
+  };
+
+  const handleOneDriveNav = (url: string) => {
+    if (!url || !oneDriveWebViewOpen()) {
+      return;
+    }
+    if (url.includes("/common/oauth2/nativeclient") && url.includes("code=")) {
+      oneDriveCodeInput.set(url);
+      oneDriveWebViewOpen.set(false);
+      oneDriveSyncChoiceOpen.set(true);
+    }
+  };
 
   const pickTomlFile = async () => {
     try {
@@ -316,25 +349,62 @@ export function SettingsPage() {
               </View>
             </View>
 
+            <If when={supportsVibrancy}>
+              <Switch
+                label="窗口半透明毛玻璃效果"
+                description="macOS 使用侧栏毛玻璃（Vibrancy），Windows 11 使用云母（Mica）材质"
+                checked={appSettings().windowVibrancy}
+                testID="switch-window-vibrancy"
+                onChange={(checked) => void updateSettings({ windowVibrancy: checked })}
+              />
+            </If>
+          </View>
+        </Card>
+
+        {/* Startup & Auto-Login Preferences */}
+        <Card
+          title="启动与自动登录"
+          description="配置打开应用时的校园网认证与自助服务自动登录策略"
+        >
+          <View class="gap-2.5">
             <Switch
-              label="自动回退 WebVPN"
-              description="当校园直连认证不可达时允许优先建议 WebVPN 隧道"
-              checked={appSettings().useWebvpnFallback}
-              onChange={(checked) => void updateSettings({ useWebvpnFallback: checked })}
+              label="打开时自动登录自助服务后台"
+              description="使用默认保存账号在启动时自动登录；若识别到不在校园网内将自动走 WebVPN"
+              checked={appSettings().autoLoginSelfService}
+              testID="switch-auto-login-self"
+              onChange={(checked) => void updateSettings({ autoLoginSelfService: checked })}
             />
+            <If when={Boolean(caps()?.portalLogin)}>
+              <Switch
+                label="打开时自动认证校园网 Wi-Fi"
+                description="检测到位于校园网内时启动即尝试一键完成 Portal 上网认证"
+                checked={appSettings().autoLoginPortal}
+                testID="switch-auto-login-portal"
+                onChange={(checked) => void updateSettings({ autoLoginPortal: checked })}
+              />
+            </If>
+            <If when={Boolean(caps()?.webvpn)}>
+              <Switch
+                label="校外自动启用 WebVPN 隧道"
+                description="当直连校园网自助服务不可达时默认开启 WebVPN 通道"
+                checked={appSettings().useWebvpnFallback}
+                onChange={(checked) => void updateSettings({ useWebvpnFallback: checked })}
+              />
+            </If>
           </View>
         </Card>
 
         {/* OneDrive PKCE Cloud Sync */}
         <Card
           title="OneDrive 云端配置同步"
-          description="通过 OAuth2 PKCE 将账号配置加密同步至 OneDrive 应用专用目录（AppFolder）"
+          description="通过 OAuth2 PKCE 与 `ustb-wifi-tools` 兼容格式同步至 OneDrive AppFolder (`setting.txt`)"
           headerRight={
             <Button
               size="sm"
               variant="outline"
               label="授权登录 OneDrive"
-              onPress={() => void startOneDriveAuth()}
+              testID="btn-onedrive-auth"
+              onPress={() => void launchOneDriveAuth()}
             >
               <Icon name="external-link" size={14} tone="foreground" />
             </Button>
@@ -342,7 +412,11 @@ export function SettingsPage() {
         >
           <Input
             label="授权回调 URL 或 code"
-            placeholder="浏览器完成登录后，粘贴跳转后的网址或 code 参数"
+            placeholder={
+              webViewCapable()
+                ? "点击右上角“授权登录 OneDrive”可直接在应用内完成授权，也可手动粘贴回调 URL"
+                : "浏览器完成登录后，粘贴跳转后的网址或 code 参数（支持 Cmd+V / Ctrl+V 粘贴）"
+            }
             value={oneDriveCodeInput()}
             onChangeText={(v) => oneDriveCodeInput.set(v)}
           />
@@ -372,9 +446,20 @@ export function SettingsPage() {
           title="应用更新与关于"
           description={`Camp Net Lens · 原生桥接 v${BridgeInfo.version()} · 基于 NSH Mixed Mode`}
           headerRight={
-            <Button size="sm" variant="outline" label="检查更新" onPress={() => void checkAppUpdate()}>
-              <Icon name="refresh-cw" size={14} tone="foreground" />
-            </Button>
+            <View class="flex-row gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                label="关于与使用技巧"
+                testID="btn-open-about"
+                onPress={() => navigateTo("about")}
+              >
+                <Icon name="info" size={14} tone="foreground" />
+              </Button>
+              <Button size="sm" variant="outline" label="检查更新" onPress={() => void checkAppUpdate()}>
+                <Icon name="refresh-cw" size={14} tone="foreground" />
+              </Button>
+            </View>
           }
         >
           <If when={Boolean(updaterStatusText())}>
@@ -477,6 +562,74 @@ export function SettingsPage() {
             onChangeText={(v) => legacyDraft.set(v)}
           />
         </Dialog>
+
+        {/* In-App OneDrive OAuth WebView Dialog */}
+        <Dialog
+          open={oneDriveWebViewOpen()}
+          size="lg"
+          title="OneDrive 授权登录"
+          description="登录后会自动捕获授权回调并提示上传或恢复配置"
+          onOpenChange={(open) => oneDriveWebViewOpen.set(open)}
+          footer={
+            <View class="flex-row gap-2">
+              <Button
+                variant="outline"
+                label="在系统浏览器打开"
+                onPress={() => {
+                  const url = oneDriveAuthUrl();
+                  oneDriveWebViewOpen.set(false);
+                  if (url) {
+                    void openUrl(url);
+                  }
+                }}
+              />
+              <Button variant="ghost" label="取消" onPress={() => oneDriveWebViewOpen.set(false)} />
+            </View>
+          }
+        >
+          <If when={oneDriveWebViewOpen() && Boolean(oneDriveAuthUrl())}>
+            <WebView
+              src={oneDriveAuthUrl()}
+              onLoadStart={(ev) => handleOneDriveNav(ev.url)}
+              onNavigationStateChange={(ev) => handleOneDriveNav(ev.url)}
+              class="h-96 w-full rounded-(--radius) border border-border"
+            />
+          </If>
+        </Dialog>
+
+        {/* Post-OAuth Sync Direction Choice */}
+        <Dialog
+          open={oneDriveSyncChoiceOpen()}
+          title="OneDrive 同步操作"
+          description="已获取 Microsoft 授权码，请选择上传本地配置还是从 OneDrive 下载恢复："
+          onOpenChange={(open) => oneDriveSyncChoiceOpen.set(open)}
+          footer={
+            <View class="flex-row flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                label="取消"
+                onPress={() => oneDriveSyncChoiceOpen.set(false)}
+              />
+              <Button
+                variant="outline"
+                label="从 OneDrive 下载恢复"
+                onPress={async () => {
+                  const code = oneDriveCodeInput();
+                  oneDriveSyncChoiceOpen.set(false);
+                  await downloadSettingsFromOneDrive(code);
+                }}
+              />
+              <Button
+                label="上传至 OneDrive"
+                onPress={async () => {
+                  const code = oneDriveCodeInput();
+                  oneDriveSyncChoiceOpen.set(false);
+                  await uploadSettingsToOneDrive(code);
+                }}
+              />
+            </View>
+          }
+        />
       </View>
     </Scroll>
   );

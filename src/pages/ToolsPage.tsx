@@ -30,6 +30,11 @@ export function ToolsPage() {
     .then((ok) => webViewCapable.set(ok))
     .catch(() => webViewCapable.set(false));
 
+  // Automatically probe dual-stack public IPv4/IPv6 when entering ToolsPage.
+  if (!publicIpState().ipv4 && !publicIpState().ipv6 && !isToolsLoading()) {
+    void probePublicIps();
+  }
+
   const copyText = async (value: string, label: string) => {
     if (!value) {
       return;
@@ -68,11 +73,16 @@ export function ToolsPage() {
             }
           >
             <View class="gap-2.5">
-              <View class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2">
+              <View
+                role="button"
+                focusable={Boolean(publicIpState().ipv4)}
+                onPress={() => void copyText(publicIpState().ipv4, " IPv4")}
+                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2 hover:bg-accent/50"
+              >
                 <View class="flex-1 gap-0.5">
-                  <Text class="text-xs text-muted-foreground">公网 IPv4</Text>
+                  <Text class="text-xs text-muted-foreground">公网 IPv4（点击复制）</Text>
                   <Text class="text-sm font-medium text-foreground">
-                    {publicIpState().ipv4 || "未探测或无 IPv4 出口"}
+                    {publicIpState().ipv4 || (isToolsLoading() ? "正在探测..." : "未探测到 IPv4 出口")}
                   </Text>
                 </View>
                 <If when={Boolean(publicIpState().ipv4)}>
@@ -100,11 +110,16 @@ export function ToolsPage() {
                 </If>
               </View>
 
-              <View class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2">
+              <View
+                role="button"
+                focusable={Boolean(publicIpState().ipv6)}
+                onPress={() => void copyText(publicIpState().ipv6, " IPv6")}
+                class="p-3 rounded-(--radius) border border-border bg-muted/30 flex-row items-center justify-between gap-2 hover:bg-accent/50"
+              >
                 <View class="flex-1 gap-0.5">
-                  <Text class="text-xs text-muted-foreground">公网 IPv6</Text>
+                  <Text class="text-xs text-muted-foreground">公网 IPv6（点击复制）</Text>
                   <Text class="text-sm font-medium text-foreground">
-                    {publicIpState().ipv6 || "未探测或无 IPv6 出口"}
+                    {publicIpState().ipv6 || (isToolsLoading() ? "正在探测..." : "未探测到 IPv6 出口")}
                   </Text>
                 </View>
                 <If when={Boolean(publicIpState().ipv6)}>

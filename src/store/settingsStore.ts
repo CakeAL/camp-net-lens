@@ -207,9 +207,14 @@ export async function importLegacyConfigJson(rawJson: string): Promise<boolean> 
   }
 }
 
-export async function startOneDriveAuth(): Promise<void> {
+export function beginOneDriveChallenge(): JsPkceAuthChallenge {
   const challenge = SyncTools.onedriveBeginAuth();
   pkceChallengeSignal.set(challenge);
+  return challenge;
+}
+
+export async function startOneDriveAuth(): Promise<void> {
+  const challenge = beginOneDriveChallenge();
   await openUrl(challenge.authorizeUrl);
 }
 
