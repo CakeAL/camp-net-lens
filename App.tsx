@@ -6,6 +6,7 @@ import { AnalyticsPage } from "./src/pages/AnalyticsPage";
 import { DevicesPage } from "./src/pages/DevicesPage";
 import { GalleryPage } from "./src/pages/GalleryPage";
 import { OverviewPage } from "./src/pages/OverviewPage";
+import { ToolsPage } from "./src/pages/ToolsPage";
 import {
   activeProvider,
   activeRoute,
@@ -48,7 +49,7 @@ function renderActiveRoute(route: AppRoute) {
     case "devices":
       return <DevicesPage />;
     case "tools":
-      return <PagePlaceholder title="网络工具箱" route={route} />;
+      return <ToolsPage />;
     case "settings":
       return <PagePlaceholder title="配置与主题中心" route={route} />;
     case "gallery":

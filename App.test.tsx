@@ -35,7 +35,7 @@ describe("App shell & reactive stores", () => {
     await app.waitFor("id:app-root");
     await app.waitFor("text:北京科技大学");
     await app.press("id:nav-tools");
-    await app.waitFor("text:路由 [tools] 已就绪，将在后续提交中加载完整业务视图。");
+    await app.waitFor("id:tools-page");
     disposeSessionStore();
   });
 
