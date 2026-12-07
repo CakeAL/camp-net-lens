@@ -12,6 +12,33 @@ pub struct SyncTools;
 
 #[module]
 impl SyncTools {
+    /// Reads the saved wallpaper as an image source, if this device has one.
+    pub async fn load_wallpaper(data_dir: Option<String>) -> Result<Option<String>, String> {
+        let store = SettingsStore::new(resolve_data_dir(data_dir).join("settings.json"));
+        blocking(move || store.load_wallpaper().map_err(|err| err.to_string()))
+            .await
+            .map_err(|err| err.to_string())?
+    }
+
+    /// Saves the selected image locally and returns an image source for immediate display.
+    pub async fn save_wallpaper(
+        bytes: Vec<u8>,
+        data_dir: Option<String>,
+    ) -> Result<String, String> {
+        let store = SettingsStore::new(resolve_data_dir(data_dir).join("settings.json"));
+        blocking(move || store.save_wallpaper(&bytes).map_err(|err| err.to_string()))
+            .await
+            .map_err(|err| err.to_string())?
+    }
+
+    /// Clears the saved image from the current device.
+    pub async fn clear_wallpaper(data_dir: Option<String>) -> Result<(), String> {
+        let store = SettingsStore::new(resolve_data_dir(data_dir).join("settings.json"));
+        blocking(move || store.clear_wallpaper().map_err(|err| err.to_string()))
+            .await
+            .map_err(|err| err.to_string())?
+    }
+
     /// Loads persisted application settings from local storage.
     pub async fn load_settings(data_dir: Option<String>) -> Result<JsAppSettings, String> {
         let path = resolve_data_dir(data_dir).join("settings.json");

@@ -30,7 +30,6 @@ mod tests {
     fn settings_store_saves_loads_and_imports_legacy_config() {
         let dir = temp_dir("settings");
         let store = SettingsStore::new(dir.join("settings.json"));
-
         assert_eq!(store.load().unwrap().accent_mode, AccentMode::Emerald);
 
         let legacy = r#"{
@@ -55,6 +54,23 @@ mod tests {
 
         let reloaded = store.load().unwrap();
         assert_eq!(reloaded, imported);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn wallpaper_survives_reopening_and_failed_replacement() {
+        let dir = temp_dir("wallpaper");
+        let path = dir.join("settings.json");
+        let store = SettingsStore::new(&path);
+        assert!(store.load_wallpaper().unwrap().is_none());
+        let png = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        let source = store.save_wallpaper(&png).unwrap();
+        assert!(source.starts_with("data:image/png;base64,"));
+        assert!(store.save_wallpaper(b"invalid").is_err());
+        let reopened = SettingsStore::new(&path);
+        assert_eq!(reopened.load_wallpaper().unwrap(), Some(source));
+        reopened.clear_wallpaper().unwrap();
+        assert!(store.load_wallpaper().unwrap().is_none());
         let _ = std::fs::remove_dir_all(dir);
     }
 

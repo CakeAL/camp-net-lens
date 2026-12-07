@@ -13,6 +13,7 @@ import {
   refreshDashboard,
   sessionSnapshot,
   updateSettings,
+  wallpaperSource,
   type AppRoute,
 } from "../store";
 import { Badge, Button, Icon, TooltipBubble } from "../ui";
@@ -104,6 +105,7 @@ export function DesktopShell(props: ShellProps) {
   const provider = () => activeProvider();
   const translucent = () =>
     (platform.os === "macos" || platform.os === "windows") && appSettings().windowVibrancy;
+  const hasWallpaper = () => Boolean(wallpaperSource());
   const headerHeight = () => Math.max(44, bar().height || 44);
   const sidebarWidth = () =>
     collapsed()
@@ -114,9 +116,13 @@ export function DesktopShell(props: ShellProps) {
 
   return (
     <View class={translucent() ? "flex-1 bg-transparent relative" : "flex-1 bg-background relative"}>
-      <If when={Boolean(appSettings().backgroundImagePath)}>
+      <If when={hasWallpaper()}>
         <Image
-          src={appSettings().backgroundImagePath}
+          src={wallpaperSource()}
+          testID="desktop-wallpaper"
+          accessible={false}
+          blurRadius={appSettings().backgroundBlur}
+          fadeDuration={0}
           class="absolute inset-0 object-cover"
           style={{ opacity: Math.max(0.05, Math.min(0.85, appSettings().backgroundOpacity)) }}
         />
@@ -126,7 +132,7 @@ export function DesktopShell(props: ShellProps) {
         {/* Left Navigation Sidebar */}
         <View
           class={`${
-            translucent() ? "bg-sidebar/55" : "bg-sidebar"
+            translucent() ? "bg-sidebar/55" : hasWallpaper() ? "bg-sidebar/70" : "bg-sidebar"
           } border-r border-sidebar-border justify-between pb-2 transition-all motion-reduce:transition-none`}
           style={{ width: sidebarWidth() }}
         >
@@ -221,12 +227,12 @@ export function DesktopShell(props: ShellProps) {
         </View>
 
         {/* Main Content Workspace */}
-        <View class={translucent() ? "flex-1 bg-background/78" : "flex-1 bg-background/95"}>
+        <View class={hasWallpaper() ? "flex-1 bg-background/50" : translucent() ? "flex-1 bg-background/78" : "flex-1 bg-background"}>
           {/* Top Bar */}
           <View
             desktop={{ windowDrag: true }}
             class={`border-b border-border px-4 flex-row items-center justify-between gap-3 ${
-              translucent() ? "bg-card/65" : "bg-card/90"
+              translucent() || hasWallpaper() ? "bg-card/70" : "bg-card"
             }`}
             style={{
               height: headerHeight(),

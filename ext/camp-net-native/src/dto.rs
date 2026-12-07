@@ -12,6 +12,9 @@ pub(crate) fn resolve_data_dir(override_dir: Option<String>) -> PathBuf {
     {
         return PathBuf::from(dir.trim());
     }
+    if let Some(dir) = std::env::var_os("CAMP_NET_LENS_DATA_DIR").filter(|dir| !dir.is_empty()) {
+        return PathBuf::from(dir);
+    }
     #[cfg(target_os = "macos")]
     if let Some(home) = std::env::var_os("HOME") {
         return PathBuf::from(home)

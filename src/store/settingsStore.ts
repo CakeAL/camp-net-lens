@@ -42,6 +42,40 @@ const providersSignal = signal<JsProviderSummary[]>([]);
 const pkceChallengeSignal = signal<JsPkceAuthChallenge | null>(null);
 const updateInfoSignal = signal<AppUpdate | null>(null);
 const updaterStatusSignal = signal("");
+const wallpaperSignal = signal<string | null>(null);
+const wallpaperBusySignal = signal(false);
+
+export function wallpaperSource(): string {
+  const legacyPath = settingsSignal().backgroundImagePath;
+  return wallpaperSignal() ?? (legacyPath.startsWith("blob:") ? "" : legacyPath);
+}
+
+export function wallpaperBusy(): boolean {
+  return wallpaperBusySignal();
+}
+
+export async function changeWallpaper(pick: (() => Promise<File | undefined>) | null): Promise<void> {
+  if (wallpaperBusySignal()) return;
+  wallpaperBusySignal.set(true);
+  try {
+    if (pick) {
+      const file = await pick();
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      wallpaperSignal.set(await SyncTools.saveWallpaper(bytes, null));
+    } else {
+      if (settingsSignal().backgroundImagePath && !await updateSettings({ backgroundImagePath: "" })) {
+        return;
+      }
+      await SyncTools.clearWallpaper(null);
+      wallpaperSignal.set(null);
+    }
+  } catch (err) {
+    showToast(pick ? "设置壁纸失败" : "清除壁纸失败", "error", String(err));
+  } finally {
+    wallpaperBusySignal.set(false);
+  }
+}
 
 export function appSettings(): JsAppSettings {
   return settingsSignal();
@@ -95,8 +129,9 @@ async function runStartupAutoActions(): Promise<void> {
 }
 
 export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
+  wallpaperBusySignal.set(true);
   try {
-    const [loaded, providers, sysAccent] = await Promise.all([
+    const [loaded, providers, sysAccent, wallpaper] = await Promise.all([
       SyncTools.loadSettings(dataDir ?? null),
       ProviderStore.listProviders(dataDir ?? null),
       NetTools.getSystemAccentColor().catch(() => ({
@@ -104,39 +139,52 @@ export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
         hex: "",
         source: "fallback",
       })),
+      SyncTools.loadWallpaper(dataDir ?? null).catch(() => null),
     ]);
     const normalized: JsAppSettings = {
       ...loaded,
       activeProviderId: loaded.activeProviderId || providers[0]?.id || "ustb",
     };
     settingsSignal.set(normalized);
+    wallpaperSignal.set(wallpaper);
     providersSignal.set(providers);
     applyAdaptiveTheme(normalized.appearance, normalized.accentMode, sysAccent);
   } catch {
     applyAdaptiveTheme("system", DEFAULT_SETTINGS.accentMode);
+  } finally {
+    wallpaperBusySignal.set(false);
   }
   void runStartupAutoActions();
 }
 
+let pendingSettingsSave = Promise.resolve();
+
 export async function updateSettings(
   patch: Partial<JsAppSettings>,
   dataDir?: string,
-): Promise<void> {
+): Promise<boolean> {
   const next: JsAppSettings = { ...settingsSignal(), ...patch };
   settingsSignal.set(next);
+  const save = pendingSettingsSave.then(() => SyncTools.saveSettings(next, dataDir ?? null));
+  pendingSettingsSave = save.catch(() => {});
 
   if (patch.appearance !== undefined || patch.accentMode !== undefined) {
     const sysAccent =
       next.accentMode === "system"
         ? await NetTools.getSystemAccentColor().catch(() => null)
         : null;
-    applyAdaptiveTheme(next.appearance, next.accentMode, sysAccent);
+    const current = settingsSignal();
+    if (current.appearance === next.appearance && current.accentMode === next.accentMode) {
+      applyAdaptiveTheme(next.appearance, next.accentMode, sysAccent);
+    }
   }
 
   try {
-    await SyncTools.saveSettings(next, dataDir ?? null);
+    await save;
+    return true;
   } catch (err) {
     showToast("保存设置失败", "error", String(err));
+    return false;
   }
 }
 

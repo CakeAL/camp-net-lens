@@ -1,7 +1,11 @@
 //! Atomic local settings persistence and legacy `ustb-wifi-tools` `config.json` importer.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use camp_net_core::{AccountCredential, AppSettings, CampNetError};
 use serde::Deserialize;
 
@@ -33,6 +37,48 @@ impl SettingsStore {
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    fn directory(&self) -> &Path {
+        self.path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+    }
+
+    /// Reads the device-local wallpaper, if present, as an image data URL.
+    pub fn load_wallpaper(&self) -> Result<Option<String>, CampNetError> {
+        match fs::read(self.directory().join("wallpaper")) {
+            Ok(bytes) => wallpaper_data_url(&bytes).map(Some),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(CampNetError::Storage(err.to_string())),
+        }
+    }
+
+    /// Atomically replaces the device-local wallpaper and returns its image data URL.
+    pub fn save_wallpaper(&self, bytes: &[u8]) -> Result<String, CampNetError> {
+        let source = wallpaper_data_url(bytes)?;
+        let dir = self.directory();
+        let temp = dir.join(format!("wallpaper-{:016x}.tmp", rand::random::<u64>()));
+        let result = (|| {
+            fs::create_dir_all(dir)?;
+            fs::write(&temp, bytes)?;
+            fs::rename(&temp, dir.join("wallpaper"))
+        })();
+        if let Err(err) = result {
+            let _ = fs::remove_file(temp);
+            return Err(CampNetError::Storage(err.to_string()));
+        }
+        Ok(source)
+    }
+
+    /// Removes the device-local wallpaper.
+    pub fn clear_wallpaper(&self) -> Result<(), CampNetError> {
+        match fs::remove_file(self.directory().join("wallpaper")) {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(err) => Err(CampNetError::Storage(err.to_string())),
+        }
     }
 
     /// Loads settings from disk, returning [`AppSettings::default()`] when missing.
@@ -140,4 +186,32 @@ impl SettingsStore {
         self.save(&settings)?;
         Ok(settings)
     }
+}
+
+fn wallpaper_data_url(bytes: &[u8]) -> Result<String, CampNetError> {
+    let format = match bytes {
+        [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, ..] => "png",
+        [0xff, 0xd8, 0xff, ..] => "jpeg",
+        [b'G', b'I', b'F', b'8', ..] => "gif",
+        [
+            b'R',
+            b'I',
+            b'F',
+            b'F',
+            _,
+            _,
+            _,
+            _,
+            b'W',
+            b'E',
+            b'B',
+            b'P',
+            ..,
+        ] => "webp",
+        _ => return Err(CampNetError::Parse("不支持的壁纸图片格式".into())),
+    };
+    Ok(format!(
+        "data:image/{format};base64,{}",
+        STANDARD.encode(bytes)
+    ))
 }

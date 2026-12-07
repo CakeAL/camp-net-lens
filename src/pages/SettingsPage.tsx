@@ -11,6 +11,7 @@ import {
   appSettings,
   availableUpdate,
   beginOneDriveChallenge,
+  changeWallpaper,
   checkAppUpdate,
   downloadAndInstallAppUpdate,
   downloadSettingsFromOneDrive,
@@ -24,6 +25,8 @@ import {
   updateSettings,
   updaterStatusText,
   uploadSettingsToOneDrive,
+  wallpaperBusy,
+  wallpaperSource,
 } from "../store";
 import {
   Badge,
@@ -111,19 +114,10 @@ export function SettingsPage() {
     }
   };
 
-  const pickWallpaper = async () => {
-    try {
-      const imgs = await Picker.pickImages({ multiple: false });
-      const first = imgs[0];
-      if (first?.file) {
-        const objectUrl = URL.createObjectURL(first.file);
-        await updateSettings({ backgroundImagePath: objectUrl });
-        showToast("已应用会话壁纸预览", "success");
-      }
-    } catch (err) {
-      showToast("选择图片失败", "error", String(err));
-    }
-  };
+  const pickWallpaper = () => changeWallpaper(async () => {
+    const [image] = await Picker.pickImages({ multiple: false, maxDimension: 2560 });
+    return image?.file;
+  });
 
   const exportActiveToml = async () => {
     const pid = activeProvider()?.id ?? appSettings().activeProviderId;
@@ -311,43 +305,46 @@ export function SettingsPage() {
               </View>
             </View>
 
-            <View class="border-t border-border pt-3 gap-2">
-              <Text class="text-xs font-medium text-foreground">桌面壁纸与背景透明度</Text>
-              <View class="flex-row flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" label="选择背景图" onPress={() => void pickWallpaper()} />
-                <If when={Boolean(appSettings().backgroundImagePath)}>
+            <If when={platform.desktop}>
+              <View class="border-t border-border pt-3 gap-2">
+                <Text class="text-xs font-medium text-foreground">桌面壁纸与背景透明度</Text>
+                <View class="flex-row flex-wrap items-center gap-2">
+                  <Button size="sm" variant="outline" label="选择背景图" testID="btn-pick-wallpaper" disabled={wallpaperBusy()} onPress={() => void pickWallpaper()} />
+                  <If when={Boolean(wallpaperSource())}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      label="清除壁纸"
+                      disabled={wallpaperBusy()}
+                      onPress={() => void changeWallpaper(null)}
+                    />
+                  </If>
+                  <Text class="text-xs text-muted-foreground">
+                    {`当前不透明度: ${Math.round(appSettings().backgroundOpacity * 100)}%`}
+                  </Text>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    label="清除壁纸"
-                    onPress={() => void updateSettings({ backgroundImagePath: "" })}
+                    variant="outline"
+                    label="-5%"
+                    onPress={() =>
+                      void updateSettings({
+                        backgroundOpacity: Math.max(0.05, appSettings().backgroundOpacity - 0.05),
+                      })
+                    }
                   />
-                </If>
-                <Text class="text-xs text-muted-foreground">
-                  {`当前不透明度: ${Math.round(appSettings().backgroundOpacity * 100)}%`}
-                </Text>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  label="-5%"
-                  onPress={() =>
-                    void updateSettings({
-                      backgroundOpacity: Math.max(0.05, appSettings().backgroundOpacity - 0.05),
-                    })
-                  }
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  label="+5%"
-                  onPress={() =>
-                    void updateSettings({
-                      backgroundOpacity: Math.min(0.85, appSettings().backgroundOpacity + 0.05),
-                    })
-                  }
-                />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    label="+5%"
+                    onPress={() =>
+                      void updateSettings({
+                        backgroundOpacity: Math.min(0.85, appSettings().backgroundOpacity + 0.05),
+                      })
+                    }
+                  />
+                </View>
               </View>
-            </View>
+            </If>
 
             <If when={supportsVibrancy}>
               <Switch
