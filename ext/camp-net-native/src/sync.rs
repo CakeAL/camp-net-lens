@@ -1,0 +1,137 @@
+//! Settings persistence, legacy config migration, electric ledger, and OneDrive PKCE sync.
+
+use camp_net_core as core;
+use camp_net_sync::{ElectricLedgerStore, OneDriveClient, SettingsStore};
+use nsh_core::prelude::*;
+
+use crate::dto::{JsAppSettings, JsElectricLedger, JsPkceAuthChallenge, resolve_data_dir};
+
+/// Local storage, migration, and OneDrive PKCE synchronization helpers exposed to TSX.
+#[module]
+pub struct SyncTools;
+
+#[module]
+impl SyncTools {
+    /// Loads persisted application settings from local storage.
+    pub async fn load_settings(data_dir: Option<String>) -> Result<JsAppSettings, String> {
+        let path = resolve_data_dir(data_dir).join("settings.json");
+        blocking(move || {
+            let store = SettingsStore::new(path);
+            store
+                .load()
+                .map(|s| JsAppSettings::from(&s))
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Saves `settings` atomically to local storage.
+    pub async fn save_settings(
+        settings: JsAppSettings,
+        data_dir: Option<String>,
+    ) -> Result<(), String> {
+        let path = resolve_data_dir(data_dir).join("settings.json");
+        let core_settings = core::AppSettings::from(&settings);
+        blocking(move || {
+            let store = SettingsStore::new(path);
+            store.save(&core_settings).map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Imports a legacy `ustb-wifi-tools` `config.json` string and returns merged settings.
+    pub async fn import_legacy_config(
+        raw_legacy_json: String,
+        provider_id: String,
+        data_dir: Option<String>,
+    ) -> Result<JsAppSettings, String> {
+        let path = resolve_data_dir(data_dir).join("settings.json");
+        blocking(move || {
+            let store = SettingsStore::new(path);
+            store
+                .import_legacy_json(&raw_legacy_json, &provider_id)
+                .map(|s| JsAppSettings::from(&s))
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Loads chronological dormitory electricity history for `ammeter_number`.
+    pub async fn load_electric_ledger(
+        ammeter_number: String,
+        data_dir: Option<String>,
+    ) -> Result<JsElectricLedger, String> {
+        let path = resolve_data_dir(data_dir).join("electric_ledger.json");
+        blocking(move || {
+            let ledger = ElectricLedgerStore::new(path);
+            ledger
+                .load(&ammeter_number)
+                .map(|l| JsElectricLedger::from(&l))
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Generates an OAuth2 PKCE authorize URL and code verifier for OneDrive cloud sync.
+    pub fn onedrive_begin_auth() -> JsPkceAuthChallenge {
+        let client = OneDriveClient::new();
+        let ch = client.begin_auth();
+        JsPkceAuthChallenge {
+            authorize_url: ch.authorize_url,
+            code_verifier: ch.code_verifier,
+            state: ch.state,
+        }
+    }
+
+    /// Completes OneDrive OAuth2 PKCE code exchange and uploads `settings` to `approot:/setting.txt`.
+    pub async fn onedrive_complete_upload(
+        code_or_redirect_url: String,
+        code_verifier: String,
+        settings: JsAppSettings,
+    ) -> Result<(), String> {
+        let core_settings = core::AppSettings::from(&settings);
+        background(async move {
+            let client = OneDriveClient::new();
+            let token = client
+                .exchange_code(&code_or_redirect_url, &code_verifier)
+                .await
+                .map_err(|e| e.to_string())?;
+            client
+                .upload_settings(&token, &core_settings)
+                .await
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Completes OneDrive OAuth2 PKCE code exchange, downloads `setting.txt`, and persists it locally.
+    pub async fn onedrive_complete_download(
+        code_or_redirect_url: String,
+        code_verifier: String,
+        data_dir: Option<String>,
+    ) -> Result<JsAppSettings, String> {
+        let settings_path = resolve_data_dir(data_dir).join("settings.json");
+        background(async move {
+            let client = OneDriveClient::new();
+            let token = client
+                .exchange_code(&code_or_redirect_url, &code_verifier)
+                .await
+                .map_err(|e| e.to_string())?;
+            let downloaded = client
+                .download_settings(&token)
+                .await
+                .map_err(|e| e.to_string())?;
+            SettingsStore::new(settings_path)
+                .save(&downloaded)
+                .map_err(|e| e.to_string())?;
+            Ok::<JsAppSettings, String>(JsAppSettings::from(&downloaded))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}

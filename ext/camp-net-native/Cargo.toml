@@ -9,6 +9,9 @@ publish = false
 [dependencies]
 nsh-core = "0.8.1"
 camp-net-core = { path = "../../crates/camp-net-core" }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-tokio = { version = "1", features = ["full"] }
+camp-net-engine = { path = "../../crates/camp-net-engine" }
+camp-net-sync = { path = "../../crates/camp-net-sync" }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+if-addrs = "0.15"
+mac_address = "1.1"
