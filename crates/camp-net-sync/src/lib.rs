@@ -31,6 +31,8 @@ mod tests {
         let dir = temp_dir("settings");
         let store = SettingsStore::new(dir.join("settings.json"));
 
+        assert_eq!(store.load().unwrap().accent_mode, AccentMode::Emerald);
+
         let legacy = r#"{
             "account": [["20200001", "pw1"], ["20200002", "pw2"]],
             "ammeter_number": "1042",

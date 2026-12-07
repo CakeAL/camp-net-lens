@@ -42,7 +42,7 @@ export const ACCENT_PRESETS: readonly AccentPreset[] = [
     id: "emerald",
     label: "Emerald 翠绿",
     description: "高辨识度健康绿",
-    lightPrimary: "#059669",
+    lightPrimary: "#047857",
     darkPrimary: "#34D399",
   },
   {
@@ -61,7 +61,7 @@ export const ACCENT_PRESETS: readonly AccentPreset[] = [
   },
 ];
 
-const currentAccentMode = signal<JsAccentMode>("neutral");
+const currentAccentMode = signal<JsAccentMode>("emerald");
 const currentAppearance = signal<JsAppearanceMode>("system");
 const resolvedSystemAccent = signal<JsSystemAccentInfo>({
   supported: false,

@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS: JsAppSettings = {
   activeAccountIndex: 0,
   ammeterNumber: "",
   appearance: "system",
-  accentMode: "neutral",
+  accentMode: "emerald",
   backgroundImagePath: "",
   backgroundOpacity: 0.25,
   backgroundBlur: 0,
@@ -113,7 +113,7 @@ export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
     providersSignal.set(providers);
     applyAdaptiveTheme(normalized.appearance, normalized.accentMode, sysAccent);
   } catch {
-    applyAdaptiveTheme("system", "neutral");
+    applyAdaptiveTheme("system", DEFAULT_SETTINGS.accentMode);
   }
   void runStartupAutoActions();
 }

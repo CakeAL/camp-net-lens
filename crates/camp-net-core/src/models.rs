@@ -409,8 +409,7 @@ pub struct PortalLoginResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AccentMode {
-    /// Default NSH Official Neutral monochrome accent (`#18181B` / `#FAFAFA`).
-    #[default]
+    /// NSH Official Neutral monochrome accent (`#18181B` / `#FAFAFA`).
     Neutral,
     /// Reads the host OS accent color (macOS/Windows) with graceful neutral fallback.
     System,
@@ -419,6 +418,7 @@ pub enum AccentMode {
     /// Classic cobalt blue preset.
     Blue,
     /// Emerald green preset.
+    #[default]
     Emerald,
     /// Warm amber preset.
     Amber,
@@ -494,7 +494,7 @@ impl Default for AppSettings {
             active_account_index: 0,
             ammeter_number: String::new(),
             appearance: AppearanceMode::System,
-            accent_mode: AccentMode::Neutral,
+            accent_mode: AccentMode::default(),
             background_image_path: String::new(),
             background_opacity: 0.25,
             background_blur: 0.0,

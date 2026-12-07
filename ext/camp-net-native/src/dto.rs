@@ -51,8 +51,7 @@ impl From<&core::ErrorPayload> for JsErrorPayload {
 /// Adaptive theme accent mode matching `AccentMode` in `camp-net-core`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
 pub enum JsAccentMode {
-    /// Default NSH Official Neutral monochrome accent.
-    #[default]
+    /// NSH Official Neutral monochrome accent.
     Neutral,
     /// Dynamically sample the host OS accent color with neutral fallback.
     System,
@@ -61,6 +60,7 @@ pub enum JsAccentMode {
     /// Cobalt blue preset.
     Blue,
     /// Emerald green preset.
+    #[default]
     Emerald,
     /// Warm amber preset.
     Amber,

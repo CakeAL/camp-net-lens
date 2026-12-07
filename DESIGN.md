@@ -17,16 +17,16 @@
 | `popover` | `#FFFFFF` | `#18181B` | 浮层、Menu、Select、Popover 统一表面 |
 | `muted` | `#F4F4F5` | `#27272A` | 表头、次级徽章、Segmented 轨道、禁用填充 |
 | `muted-foreground` | `#71717A` | `#A1A1AA` | 辅助标签、单位、时间戳 |
-| `primary` | `#18181B`（默认中性） | `#FAFAFA`（默认中性） | 主按钮、开关激活轨道、选中焦点、主环形进度 |
+| `primary` | `#047857`（翠绿） | `#34D399`（翠绿） | 主按钮、开关激活轨道、选中焦点、主环形进度 |
 | `primary-foreground` | `#FAFAFA` | `#09090B` | `primary` 表面上自动保证 WCAG AA 对比度的前景文字 |
 | `secondary` | `#F4F4F5` | `#27272A` | 次级填充按钮 |
 | `accent` | `#F4F4F5` | `#27272A` | 悬停/聚焦行洗色 |
 | `border` / `input` | `#E4E4E7` | `#27272A` | 1px 细线分隔与输入框边框 |
-| `ring` | `#18181B` | `#D4D4D8` | `focus-visible:` 外圈键盘焦点环 |
+| `ring` | `#047857` | `#34D399` | `focus-visible:` 外圈键盘焦点环 |
 | `success` | `#16A34A` | `#22C55E` | 校园网在线、流量充沛、电费正常 |
 | `warning` | `#D97706` | `#FBBF24` | 流量预警、WebVPN 隧道提醒、移动 MAC 限制提示 |
 | `destructive` | `#DC2626` | `#F87171` | 踢下线、解绑 MAC、认证失败提示 |
-| `chart-1` .. `chart-5` | `#18181B` / `#2563EB` / `#16A34A` / `#D97706` / `#7C3AED` | `#FAFAFA` / `#60A5FA` / `#34D399` / `#FBBF24` / `#A78BFA` | 流量、账单、电费数据系列色 |
+| `chart-1` .. `chart-5` | `#047857` / `#2563EB` / `#16A34A` / `#D97706` / `#7C3AED` | `#34D399` / `#60A5FA` / `#34D399` / `#FBBF24` / `#A78BFA` | 流量、账单、电费数据系列色 |
 | `radius` / `radius-lg` | `6px` (`0.375rem`) / `8px` (`0.5rem`) | `6px` / `8px` | 控件圆角与卡片容器圆角 |
 
 ### 1.2 系统主题色自适应规范（System Accent Adaptation）
@@ -34,12 +34,12 @@
 保持 `background` / `card` / `sidebar` / `border` 的克制中性灰不变，仅动态映射 `primary`、`primary-foreground`、`ring` 与 `chart-1`：
 
 1. **三档模式**：
-   - `neutral`（默认）：NSH Official Neutral 黑白灰方案。
+   - `neutral`：NSH Official Neutral 黑白灰方案。
    - `system`：通过 `NetTools.getSystemAccentColor()` 读取系统强调色：
      - **macOS**：读取 `defaults read -g AppleAccentColor`（-1 石墨灰、0 红、1 橙、2 黄、3 绿、4 蓝、5 紫、6 粉；未设置默认 macOS Blue `#007AFF`）。
      - **Windows**：读取注册表 `HKCU\Software\Microsoft\Windows\DWM\AccentColor`（ABGR -> RGB Hex）。
      - **iOS / Android**：由系统桥接或返回平台标准强调色回退，用户可无缝切换预设色。
-   - `preset`：提供 5 个克制且满足对比度校验的精选预设：`ustb-blue` (`#0F62FE`)、`emerald` (`#059669`)、`indigo` (`#4F46E5`)、`amber` (`#D97706`)、`rose` (`#E11D48`)。
+   - `preset`：提供 5 个克制且满足对比度校验的精选预设：`ustb-blue` (`#0F62FE`)、`emerald`（默认，`#047857` / `#34D399`）、`indigo` (`#4F46E5`)、`amber` (`#D97706`)、`rose` (`#E11D48`)。
 2. **自动对比度（WCAG AA）**：根据相对亮度公式计算 `primary` 在 Light/Dark 下的明度微调，并自动选择 `#FFFFFF` 或 `#09090B` 作为 `primary-foreground`，确保按钮文字对比度 >= 4.5:1。
 
 ---
