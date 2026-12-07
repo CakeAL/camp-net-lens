@@ -3,11 +3,9 @@ import { AuthRequiredBanner } from "../components/AuthRequiredBanner";
 import { TrafficSummaryTable } from "../components/TrafficSummaryTable";
 import {
   MONTHLY_METRIC_OPTIONS,
-  NINE_HEATMAP_METRICS,
   activeProvider,
   aggregateDailyBuckets,
   appSettings,
-  buildNineMetricHeatmap,
   daysAgoLocalIso,
   electricLedgerState,
   extractBucketMetric,
@@ -29,13 +27,11 @@ import {
   type MonthlyMetricKey,
 } from "../store";
 import {
-  Badge,
   BarChart,
   Button,
   Card,
   DatePicker,
   EmptyState,
-  HeatmapChart,
   Icon,
   Input,
   LineChart,
@@ -117,7 +113,6 @@ export function AnalyticsPage() {
   const lastMonthlyKey = signal("");
   const lastLogsKey = signal("");
   const lastBillKey = signal("");
-  const lastHeatmapBooted = signal(false);
   const lastElectricBooted = signal("");
 
   effect(() => {
@@ -148,6 +143,9 @@ export function AnalyticsPage() {
     }
 
     if (!isAuthed) {
+      lastMonthlyKey.set("");
+      lastLogsKey.set("");
+      lastBillKey.set("");
       return;
     }
 
@@ -163,11 +161,6 @@ export function AnalyticsPage() {
     } else if (tab === "bill" && lastBillKey() !== yr) {
       lastBillKey.set(yr);
       void loadYearlyBill(Number(yr));
-    } else if (tab === "heatmap" && !lastHeatmapBooted()) {
-      lastHeatmapBooted.set(true);
-      if (!onlineLogsState() && !monthlyLogsState()) {
-        void loadOnlineLogs(daysAgoLocalIso(30), todayLocalIso());
-      }
     }
   });
 
@@ -180,7 +173,7 @@ export function AnalyticsPage() {
 
   const monthBuckets = (): DailyBucket[] => {
     const ym = monthYear();
-    return aggregateDailyBuckets(monthlyLogsState(), ym.year, ym.month);
+    return aggregateDailyBuckets(authed() ? monthlyLogsState() : null, ym.year, ym.month);
   };
 
   const monthMetricMax = (): number => {
@@ -189,21 +182,20 @@ export function AnalyticsPage() {
     return Math.max(1, ...vals);
   };
 
-  const calendarWeeks = (): Array<Array<DailyBucket | null>> => {
+  const calendarCells = (): Array<{ key: string; bucket: DailyBucket | null }> => {
     const ym = monthYear();
     const { firstWeekday } = monthBounds(ym.year, ym.month);
-    const cells: Array<DailyBucket | null> = [
-      ...Array.from({ length: firstWeekday }, () => null),
-      ...monthBuckets(),
-    ];
-    while (cells.length % 7 !== 0) {
-      cells.push(null);
+    const out: Array<{ key: string; bucket: DailyBucket | null }> = [];
+    for (let i = 0; i < firstWeekday; i++) {
+      out.push({ key: `pad-start-${i}`, bucket: null });
     }
-    const weeks: Array<Array<DailyBucket | null>> = [];
-    for (let i = 0; i < cells.length; i += 7) {
-      weeks.push(cells.slice(i, i + 7));
+    for (const bucket of monthBuckets()) {
+      out.push({ key: bucket.dateIso, bucket });
     }
-    return weeks;
+    while (out.length % 7 !== 0) {
+      out.push({ key: `pad-end-${out.length}`, bucket: null });
+    }
+    return out;
   };
 
   const selectedBucket = (): DailyBucket | null => {
@@ -292,24 +284,16 @@ export function AnalyticsPage() {
     }));
   };
 
-  const heatmapSource = () => {
-    const logs = onlineLogsState();
-    if (logs && logs.entries.length > 0) {
-      return logs;
-    }
-    return monthlyLogsState();
-  };
-
   return (
     <Scroll class="flex-1 bg-transparent" testID="analytics-page">
       <View class="p-4 gap-4 max-w-5xl w-full self-center">
         <SectionHeader
           title="流量账单与宿舍电费"
-          subtitle="月度日历热力概览、每日详情与连接流水、年度账单分析、九维热力图与电费台账"
+          subtitle="月度日历热力概览、每日详情与连接流水、年度账单分析与宿舍电费台账"
         />
 
         <If when={!authed()}>
-          <AuthRequiredBanner scopeLabel="月度使用概览、连接流水、年度账单与热力图" />
+          <AuthRequiredBanner scopeLabel="月度使用概览、每日连接流水与年度账单" />
         </If>
 
         <Tabs
@@ -319,7 +303,6 @@ export function AnalyticsPage() {
             { id: "monthly", label: "月度概览", disabled: !caps()?.onlineLogs },
             { id: "logs", label: "每日详情", disabled: !caps()?.onlineLogs },
             { id: "bill", label: "年度账单", disabled: !caps()?.yearlyBill },
-            { id: "heatmap", label: "九维热力图", disabled: !caps()?.onlineLogs },
             { id: "electric", label: "宿舍电费", disabled: !caps()?.ammeter },
           ]}
         />
@@ -340,9 +323,35 @@ export function AnalyticsPage() {
                   >
                     <Icon name="chevron-left" size={14} tone="foreground" />
                   </Button>
-                  <Badge
-                    label={`${monthYear().year}-${String(monthYear().month).padStart(2, "0")}`}
-                    variant="outline"
+                  <Select
+                    compact={true}
+                    testID="select-monthly-year"
+                    value={String(monthYear().year)}
+                    onChange={(v) => {
+                      if (v) {
+                        selectedDay.set(null);
+                        monthYear.set({ year: Number(v), month: monthYear().month });
+                      }
+                    }}
+                    items={[0, 1, 2, 3, 4].map((offset) => ({
+                      value: String(currentYear - offset),
+                      title: `${currentYear - offset}年`,
+                    }))}
+                  />
+                  <Select
+                    compact={true}
+                    testID="select-monthly-month"
+                    value={String(monthYear().month)}
+                    onChange={(v) => {
+                      if (v) {
+                        selectedDay.set(null);
+                        monthYear.set({ year: monthYear().year, month: Number(v) });
+                      }
+                    }}
+                    items={Array.from({ length: 12 }, (_, idx) => ({
+                      value: String(idx + 1),
+                      title: `${idx + 1}月`,
+                    }))}
                   />
                   <Button
                     size="sm"
@@ -389,52 +398,50 @@ export function AnalyticsPage() {
 
               <If when={monthlySubTab() === "calendar"}>
                 <View class="gap-3 pt-1">
-                  {/* Weekday header row */}
-                  <View class="flex-row gap-1.5">
+                  {/* Unified 7-column CSS Grid (headers + day cells) for pixel-exact column alignment */}
+                  <View
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+                      gap: 6,
+                    }}
+                  >
                     <Each of={["日", "一", "二", "三", "四", "五", "六"]}>
                       {(dayName) => (
-                        <View class="flex-1 h-8 items-center justify-center rounded-(--radius) bg-muted/60">
+                        <View class="h-8 items-center justify-center rounded-(--radius) bg-muted/60 min-w-0">
                           <Text class="text-xs font-medium text-muted-foreground">
                             {dayName()}
                           </Text>
                         </View>
                       )}
                     </Each>
-                  </View>
-
-                  {/* 7-column calendar rows */}
-                  <View class="gap-1.5">
-                    <Each of={calendarWeeks()}>
-                      {(week) => (
-                        <View class="flex-row gap-1.5">
-                          <Each of={week()}>
-                            {(cell) => (
-                              <If
-                                when={cell() !== null}
-                                else={<View class="flex-1 h-14 rounded-(--radius) bg-muted/20" />}
-                              >
-                                <View
-                                  role="button"
-                                  focusable={true}
-                                  accessibilityLabel={`${cell()!.day}日 ${formatMetricCell(cell()!, selectedMetric())}`}
-                                  onPress={() => selectedDay.set(cell()!.day)}
-                                  class={`flex-1 h-14 rounded-(--radius) border p-1.5 justify-between hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring ${heatCellClass(
-                                    cell()!,
-                                    selectedMetric(),
-                                    monthMetricMax(),
-                                  )} ${selectedDay() === cell()!.day ? "ring-2 ring-primary" : ""}`}
-                                >
-                                  <Text class="text-[11px] font-semibold text-foreground">
-                                    {`${cell()!.day}日`}
-                                  </Text>
-                                  <Text class="text-[11px] text-foreground">
-                                    {formatMetricCell(cell()!, selectedMetric())}
-                                  </Text>
-                                </View>
-                              </If>
-                            )}
-                          </Each>
-                        </View>
+                    <Each of={calendarCells()} key={(c) => c.key}>
+                      {(cell) => (
+                        <If
+                          when={cell().bucket !== null}
+                          else={
+                            <View class="h-14 rounded-(--radius) border border-transparent bg-muted/20 min-w-0" />
+                          }
+                        >
+                          <View
+                            role="button"
+                            focusable={true}
+                            accessibilityLabel={`${cell().bucket!.day}日 ${formatMetricCell(cell().bucket!, selectedMetric())}`}
+                            onPress={() => selectedDay.set(cell().bucket!.day)}
+                            class={`h-14 rounded-(--radius) border p-1.5 justify-between min-w-0 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring ${heatCellClass(
+                              cell().bucket!,
+                              selectedMetric(),
+                              monthMetricMax(),
+                            )} ${selectedDay() === cell().bucket!.day ? "ring-2 ring-primary" : ""}`}
+                          >
+                            <Text class="text-[11px] font-semibold text-foreground">
+                              {`${cell().bucket!.day}日`}
+                            </Text>
+                            <Text class="text-[11px] text-foreground">
+                              {formatMetricCell(cell().bucket!, selectedMetric())}
+                            </Text>
+                          </View>
+                        </If>
                       )}
                     </Each>
                   </View>
@@ -495,7 +502,7 @@ export function AnalyticsPage() {
 
             <TrafficSummaryTable
               title={`${monthYear().year} 年 ${monthYear().month} 月汇总`}
-              page={monthlyLogsState()}
+              page={authed() ? monthlyLogsState() : null}
             />
 
             <Card title="关于统计信息">
@@ -616,12 +623,12 @@ export function AnalyticsPage() {
                   ? `${dateRange()[0]} ~ ${dateRange()[1]} 汇总`
                   : `${singleDate()} 当日汇总`
               }
-              page={onlineLogsState()}
+              page={authed() ? onlineLogsState() : null}
             />
 
             <Card title="上下线明细列表">
               <If
-                when={Boolean(onlineLogsState()) && (onlineLogsState()?.entries.length ?? 0) > 0}
+                when={authed() && Boolean(onlineLogsState()) && (onlineLogsState()?.entries.length ?? 0) > 0}
                 else={
                   <EmptyState
                     icon="activity"
@@ -669,6 +676,7 @@ export function AnalyticsPage() {
               headerRight={
                 <View class="flex-row items-center gap-2">
                   <Select
+                    compact={true}
                     value={selectedYear()}
                     onChange={(v) => {
                       if (v) {
@@ -697,7 +705,7 @@ export function AnalyticsPage() {
               }
             >
               <If
-                when={Boolean(yearlyBillState())}
+                when={authed() && Boolean(yearlyBillState())}
                 else={
                   <EmptyState
                     icon="bar-chart-3"
@@ -765,41 +773,7 @@ export function AnalyticsPage() {
           </View>
         </If>
 
-        {/* Tab 4: 9-Metric Heatmap */}
-        <If when={activeTab() === "heatmap"}>
-          <Card
-            title="九维周内强度热力图"
-            description={`覆盖指标：${NINE_HEATMAP_METRICS.join(" · ")}`}
-            headerRight={
-              <Button
-                size="sm"
-                label="加载近一年数据"
-                busy={isAnalyticsLoading()}
-                disabled={!authed()}
-                onPress={() => void loadOnlineLogs(daysAgoLocalIso(365), todayLocalIso())}
-              />
-            }
-          >
-            <If
-              when={Boolean(heatmapSource()) && (heatmapSource()?.entries.length ?? 0) > 0}
-              else={
-                <EmptyState
-                  icon="sparkles"
-                  title={authed() ? "暂无热力图样本" : "请先登录校园网自助服务"}
-                  description="点击右上角“加载近一年数据”或先查看月度概览即可渲染 9 维周内强度。"
-                />
-              }
-            >
-              <HeatmapChart
-                data={buildNineMetricHeatmap(heatmapSource())}
-                height={260}
-                accessibilityLabel="九维校园网使用强度热力图"
-              />
-            </If>
-          </Card>
-        </If>
-
-        {/* Tab 5: Dormitory Electric Bill */}
+        {/* Tab 4: Dormitory Electric Bill */}
         <If when={activeTab() === "electric"}>
           <Card
             title="宿舍电费余额与每日均耗"

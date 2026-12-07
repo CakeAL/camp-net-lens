@@ -265,7 +265,7 @@ export function DesktopShell(props: ShellProps) {
             </View>
           </View>
 
-          <View class="flex-1">{props.renderPage(activeRoute())}</View>
+          <View class="flex-1 min-h-0">{props.renderPage(activeRoute())}</View>
         </View>
       </View>
     </View>

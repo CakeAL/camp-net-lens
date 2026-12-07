@@ -8,6 +8,8 @@ describe("AnalyticsPage", () => {
     await app.press("id:nav-analytics");
     await app.waitFor("id:analytics-page");
     await app.waitFor("text:月度使用概览");
+    await app.waitFor("id:select-monthly-year");
+    await app.waitFor("id:select-monthly-month");
     await app.waitFor("text:尚未登录校园网自助服务后台");
 
     await app.press("text:每日详情");

@@ -8,6 +8,7 @@ export interface AppSelectProps {
   value?: string | null;
   placeholder?: string;
   disabled?: boolean;
+  compact?: boolean;
   testID?: string;
   class?: string;
   onChange?: (value: string | null) => void;
@@ -36,9 +37,15 @@ export function Select(props: AppSelectProps) {
         popupClass="bg-popover border border-border rounded-lg p-1 shadow-md"
         itemClass="px-3 py-2 rounded-(--radius) text-sm text-popover-foreground focus:bg-accent selected:bg-secondary selected:font-medium"
         trigger={
-          <View class="h-9 px-3 bg-card border border-input rounded-(--radius) flex-row items-center justify-between gap-2 focus-visible:ring-2 focus-visible:ring-ring">
-            <Text class="text-sm text-foreground">{selectedTitle()}</Text>
-            <Icon name="chevron-down" size={14} tone="muted" />
+          <View
+            class={`${
+              props.compact ? "h-8 px-2.5" : "h-9 px-3"
+            } bg-card border border-input rounded-(--radius) flex-row items-center justify-between gap-2 focus-visible:ring-2 focus-visible:ring-ring`}
+          >
+            <Text class={props.compact ? "text-xs text-foreground" : "text-sm text-foreground"}>
+              {selectedTitle()}
+            </Text>
+            <Icon name="chevron-down" size={props.compact ? 12 : 14} tone="muted" />
           </View>
         }
       />

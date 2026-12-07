@@ -235,7 +235,7 @@ export function DevicesPage() {
             }
           >
             <If
-              when={boundMacsState().length > 0}
+              when={authed() && boundMacsState().length > 0}
               else={
                 <EmptyState
                   icon="laptop"

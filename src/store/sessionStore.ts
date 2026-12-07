@@ -34,13 +34,26 @@ export function registerLogoutHook(fn: () => void): void {
   }
 }
 
+function runLogoutHooks(): void {
+  for (const fn of logoutHooks) {
+    fn();
+  }
+}
+
 export function ensureSession(providerId?: string, dataDir?: string): CampusSession {
   if (!sessionInstance) {
     sessionInstance = new CampusSession(providerId ?? null, dataDir ?? null);
-    snapshotSignal.set(sessionInstance.getSnapshot());
+    const initial = sessionInstance.getSnapshot();
+    snapshotSignal.set(initial);
+    if (!initial.authenticated) {
+      runLogoutHooks();
+    }
     activeProviderSignal.set(sessionInstance.activeProviderSummary());
     unlistenState = sessionInstance.onStateChange((snap) => {
       snapshotSignal.set(snap);
+      if (!snap.authenticated && !snap.loading) {
+        runLogoutHooks();
+      }
     });
   }
   return sessionInstance;
@@ -59,6 +72,7 @@ export function disposeSessionStore(): void {
   activeProviderSignal.set(null);
   campusReachableSignal.set(null);
   campusProbingSignal.set(false);
+  runLogoutHooks();
 }
 
 export function sessionSnapshot(): JsSessionSnapshot {
@@ -101,6 +115,7 @@ export function switchSessionProvider(providerId: string): JsProviderSummary | n
   try {
     const summary = s.setProvider(providerId);
     activeProviderSignal.set(summary);
+    runLogoutHooks();
     showToast(`已切换高校配置：${summary.name}`, "info");
     return summary;
   } catch (err) {
@@ -172,8 +187,6 @@ export async function kickOnlineDevice(sessionId: string): Promise<boolean> {
 export async function logoutSession(): Promise<void> {
   const s = ensureSession();
   await s.logout();
-  for (const fn of logoutHooks) {
-    fn();
-  }
+  runLogoutHooks();
   showToast("已退出登录", "info");
 }
