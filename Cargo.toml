@@ -14,7 +14,6 @@ authors = ["CakeAL"]
 license = "MIT"
 
 [workspace.dependencies]
-anyhow = "1"
 aes = "0.8"
 base64 = "0.22"
 cfb-mode = "0.8"
