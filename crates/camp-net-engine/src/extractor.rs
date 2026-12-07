@@ -607,9 +607,23 @@ pub fn map_online_logs(
         .and_then(|p| select_json_path(json, p))
         .map(value_to_u64)
         .unwrap_or(entries.len() as u64);
-    let total_cost_money = map_f64(json, &cfg.summary, "cost_money");
-    let total_time_min = map_f64(json, &cfg.summary, "time_min");
-    let total_flow_mb = map_f64(json, &cfg.summary, "total_flow_mb");
+    let summary_or = |key: &str, fallback: f64| -> f64 {
+        cfg.summary
+            .get(key)
+            .and_then(|p| select_json_path(json, p))
+            .map(value_to_f64)
+            .unwrap_or(fallback)
+    };
+    let total_cost_money = summary_or("cost_money", entries.iter().map(|e| e.cost_money).sum());
+    let total_time_min = summary_or("time_min", entries.iter().map(|e| e.duration_min).sum());
+    let total_flow_mb = summary_or(
+        "total_flow_mb",
+        entries.iter().map(|e| e.total_flow_mb).sum(),
+    );
+    let ipv4_down_mb = summary_or("ipv4_down_mb", entries.iter().map(|e| e.ipv4_down_mb).sum());
+    let ipv4_up_mb = summary_or("ipv4_up_mb", entries.iter().map(|e| e.ipv4_up_mb).sum());
+    let ipv6_down_mb = summary_or("ipv6_down_mb", entries.iter().map(|e| e.ipv6_down_mb).sum());
+    let ipv6_up_mb = summary_or("ipv6_up_mb", entries.iter().map(|e| e.ipv6_up_mb).sum());
 
     let mut page = OnlineLogPage::default();
     page.start_date = start_date.to_owned();
@@ -618,6 +632,10 @@ pub fn map_online_logs(
     page.total_cost_money = total_cost_money;
     page.total_time_min = total_time_min;
     page.total_flow_mb = total_flow_mb;
+    page.ipv4_down_mb = ipv4_down_mb;
+    page.ipv4_up_mb = ipv4_up_mb;
+    page.ipv6_down_mb = ipv6_down_mb;
+    page.ipv6_up_mb = ipv6_up_mb;
     page.entries = entries;
     Ok(page)
 }

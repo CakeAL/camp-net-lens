@@ -88,6 +88,9 @@ pub trait ProviderAdapter: Send + Sync {
         ammeter_number: &'a str,
     ) -> BoxFuture<'a, Result<f64, CampNetError>>;
 
+    /// Probes whether campus self-service portal is directly reachable without WebVPN.
+    fn check_campus_reachable<'a>(&'a self) -> BoxFuture<'a, Result<bool, CampNetError>>;
+
     /// Probes public IPv4 and IPv6 addresses.
     fn probe_public_ip<'a>(&'a self) -> BoxFuture<'a, Result<PublicIpStatus, CampNetError>>;
 
@@ -604,52 +607,66 @@ impl ProviderAdapter for ConfigDrivenAdapter {
         })
     }
 
+    fn check_campus_reachable<'a>(&'a self) -> BoxFuture<'a, Result<bool, CampNetError>> {
+        Box::pin(async move {
+            let probe_url = if !self.config.service.base_url.trim().is_empty() {
+                self.config.service.base_url.trim().to_owned()
+            } else if let Some(flow) = self.config.flows.get("self_service_login")
+                && let Some(step) = flow.steps.first()
+                && let Some(raw_url) = &step.url
+            {
+                let ctx = EvalContext {
+                    service_base_url: self.config.service.base_url.clone(),
+                    ..Default::default()
+                };
+                crate::template::render_template(raw_url, &ctx)
+            } else {
+                String::new()
+            };
+            if probe_url.is_empty() {
+                return Ok(false);
+            }
+            Ok(self.pipeline.probe_reachable(&probe_url, 2000).await)
+        })
+    }
+
     fn probe_public_ip<'a>(&'a self) -> BoxFuture<'a, Result<PublicIpStatus, CampNetError>> {
         Box::pin(async move {
             let probe = self.config.utilities.ip_probe.as_ref().ok_or_else(|| {
                 CampNetError::MissingCapability("provider missing [utilities.ip_probe]".to_owned())
             })?;
-            let ctx = EvalContext::default();
-            let empty_map = BTreeMap::new();
+            let mut v4_candidates = probe.ipv4_urls.clone();
+            if !probe.ipv4_url.trim().is_empty()
+                && !v4_candidates.iter().any(|u| u == &probe.ipv4_url)
+            {
+                v4_candidates.push(probe.ipv4_url.clone());
+            }
+            let mut v6_candidates = probe.ipv6_urls.clone();
+            if !probe.ipv6_url.trim().is_empty()
+                && !v6_candidates.iter().any(|u| u == &probe.ipv6_url)
+            {
+                v6_candidates.push(probe.ipv6_url.clone());
+            }
+
             let v4_fut = async {
-                if probe.ipv4_url.is_empty() {
-                    return String::new();
+                for url in v4_candidates {
+                    if let Some(body) = self.pipeline.probe_text_url(&url, 4000).await
+                        && body.parse::<std::net::Ipv4Addr>().is_ok()
+                    {
+                        return body;
+                    }
                 }
-                self.pipeline
-                    .execute_simple_request(
-                        &self.config,
-                        camp_net_core::HttpMethod::Get,
-                        &probe.ipv4_url,
-                        camp_net_core::TransportMode::Direct,
-                        &empty_map,
-                        &empty_map,
-                        &empty_map,
-                        &ctx,
-                        false,
-                    )
-                    .await
-                    .map(|r| r.body.trim().to_owned())
-                    .unwrap_or_default()
+                String::new()
             };
             let v6_fut = async {
-                if probe.ipv6_url.is_empty() {
-                    return String::new();
+                for url in v6_candidates {
+                    if let Some(body) = self.pipeline.probe_text_url(&url, 4000).await
+                        && body.parse::<std::net::Ipv6Addr>().is_ok()
+                    {
+                        return body;
+                    }
                 }
-                self.pipeline
-                    .execute_simple_request(
-                        &self.config,
-                        camp_net_core::HttpMethod::Get,
-                        &probe.ipv6_url,
-                        camp_net_core::TransportMode::Direct,
-                        &empty_map,
-                        &empty_map,
-                        &empty_map,
-                        &ctx,
-                        false,
-                    )
-                    .await
-                    .map(|r| r.body.trim().to_owned())
-                    .unwrap_or_default()
+                String::new()
             };
             let (ipv4, ipv6) = tokio::join!(v4_fut, v6_fut);
             let mut status = PublicIpStatus::default();

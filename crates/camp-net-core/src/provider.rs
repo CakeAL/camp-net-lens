@@ -617,10 +617,14 @@ pub struct AmmeterConfig {
 #[serde(default)]
 #[non_exhaustive]
 pub struct IpProbeConfig {
-    /// Plain-text IPv4 echo endpoint.
+    /// Legacy single plain-text IPv4 echo endpoint.
     pub ipv4_url: String,
-    /// Plain-text IPv6 echo endpoint.
+    /// Legacy single plain-text IPv6 echo endpoint.
     pub ipv6_url: String,
+    /// Ordered candidate plain-text IPv4 echo endpoints.
+    pub ipv4_urls: Vec<String>,
+    /// Ordered candidate plain-text IPv6 echo endpoints.
+    pub ipv6_urls: Vec<String>,
 }
 
 /// `[utilities.ip_location]` geolocation lookup configuration.

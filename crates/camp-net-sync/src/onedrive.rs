@@ -14,7 +14,7 @@ pub const DEFAULT_ONEDRIVE_CLIENT_ID: &str = "6c2e411f-bea9-4598-8cb9-bebadac59b
 pub const DEFAULT_REDIRECT_URI: &str =
     "https://login.microsoftonline.com/common/oauth2/nativeclient";
 /// Required Microsoft Graph AppFolder scope.
-pub const ONEDRIVE_SCOPE: &str = "Files.ReadWrite.AppFolder offline_access";
+pub const ONEDRIVE_SCOPE: &str = "Files.ReadWrite offline_access";
 
 /// Pending OAuth2 PKCE handshake returned to the UI before browser login.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,7 +57,7 @@ impl OneDriveClient {
     pub fn new() -> Self {
         Self {
             http: Client::builder()
-                .timeout(std::time::Duration::from_secs(15))
+                .timeout(std::time::Duration::from_secs(20))
                 .build()
                 .expect("OneDrive HTTP client should build"),
             client_id: DEFAULT_ONEDRIVE_CLIENT_ID.to_owned(),
@@ -87,13 +87,11 @@ impl OneDriveClient {
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(code_verifier.as_bytes()));
         let qs = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("client_id", &self.client_id)
-            .append_pair("response_type", "code")
-            .append_pair("redirect_uri", &self.redirect_uri)
-            .append_pair("response_mode", "query")
             .append_pair("scope", ONEDRIVE_SCOPE)
-            .append_pair("state", &state)
+            .append_pair("response_type", "code")
             .append_pair("code_challenge", &challenge)
             .append_pair("code_challenge_method", "S256")
+            .append_pair("redirect_uri", &self.redirect_uri)
             .finish();
         PkceAuthChallenge {
             authorize_url: format!("{}/common/oauth2/v2.0/authorize?{qs}", self.auth_base_url),
@@ -115,9 +113,8 @@ impl OneDriveClient {
             .post(&token_url)
             .form(&[
                 ("client_id", self.client_id.as_str()),
-                ("scope", ONEDRIVE_SCOPE),
-                ("code", code.as_str()),
                 ("redirect_uri", self.redirect_uri.as_str()),
+                ("code", code.as_str()),
                 ("grant_type", "authorization_code"),
                 ("code_verifier", code_verifier),
             ])
@@ -153,7 +150,7 @@ impl OneDriveClient {
             .map_err(|err| CampNetError::Sync(format!("failed serializing settings: {err}")))?;
         let encoded = URL_SAFE.encode(json.as_bytes());
         let url = format!(
-            "{}/v1.0/me/drive/special/approot:/setting.txt:/content",
+            "{}/v1.0/drive/special/approot:/setting.txt:/content",
             self.graph_base_url
         );
         let resp = self
@@ -178,7 +175,7 @@ impl OneDriveClient {
     /// Downloads and decodes `AppSettings` from `approot:/setting.txt:/content`.
     pub async fn download_settings(&self, access_token: &str) -> Result<AppSettings, CampNetError> {
         let url = format!(
-            "{}/v1.0/me/drive/special/approot:/setting.txt:/content",
+            "{}/v1.0/drive/special/approot:/setting.txt:/content",
             self.graph_base_url
         );
         let resp = self
@@ -226,19 +223,28 @@ fn extract_auth_code(raw: &str) -> Result<String, CampNetError> {
 
 fn decode_cloud_settings(raw_text: &str) -> Result<AppSettings, CampNetError> {
     let trimmed = raw_text.trim();
-    if trimmed.starts_with('{') {
-        return serde_json::from_str::<AppSettings>(trimmed).map_err(|err| {
-            CampNetError::Sync(format!("failed parsing OneDrive JSON settings: {err}"))
-        });
+    let json_text = if trimmed.starts_with('{') {
+        trimmed.to_owned()
+    } else {
+        let decoded_bytes = URL_SAFE
+            .decode(trimmed)
+            .or_else(|_| URL_SAFE_NO_PAD.decode(trimmed))
+            .or_else(|_| BASE64_STD.decode(trimmed))
+            .map_err(|err| CampNetError::Sync(format!("invalid base64 cloud payload: {err}")))?;
+        String::from_utf8(decoded_bytes)
+            .map_err(|err| CampNetError::Sync(format!("cloud payload is not valid UTF-8: {err}")))?
+    };
+
+    let raw_val: serde_json::Value = serde_json::from_str(&json_text).map_err(|err| {
+        CampNetError::Sync(format!("failed parsing decoded cloud JSON settings: {err}"))
+    })?;
+    if let Some(obj) = raw_val.as_object()
+        && obj.contains_key("account")
+        && !obj.contains_key("accounts")
+    {
+        return crate::SettingsStore::parse_legacy_json(&json_text, None, "ustb");
     }
-    let decoded_bytes = URL_SAFE
-        .decode(trimmed)
-        .or_else(|_| URL_SAFE_NO_PAD.decode(trimmed))
-        .or_else(|_| BASE64_STD.decode(trimmed))
-        .map_err(|err| CampNetError::Sync(format!("invalid base64 cloud payload: {err}")))?;
-    let json_str = String::from_utf8(decoded_bytes)
-        .map_err(|err| CampNetError::Sync(format!("cloud payload is not valid UTF-8: {err}")))?;
-    serde_json::from_str::<AppSettings>(&json_str)
+    serde_json::from_value::<AppSettings>(raw_val)
         .map_err(|err| CampNetError::Sync(format!("failed parsing decoded cloud settings: {err}")))
 }
 

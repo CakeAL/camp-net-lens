@@ -34,11 +34,13 @@ impl HttpPipeline {
     pub fn new() -> Self {
         let follow_client = Client::builder()
             .no_proxy()
+            .user_agent("CampNetLens/2.0")
             .timeout(Duration::from_millis(8000))
             .build()
             .expect("reqwest follow_client should build");
         let no_redirect_client = Client::builder()
             .no_proxy()
+            .user_agent("CampNetLens/2.0")
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_millis(8000))
             .build()
@@ -46,6 +48,47 @@ impl HttpPipeline {
         Self {
             follow_client,
             no_redirect_client,
+        }
+    }
+
+    /// Probes whether `url` responds directly (without proxy) within `timeout_ms`.
+    pub async fn probe_reachable(&self, url: &str, timeout_ms: u64) -> bool {
+        if url.trim().is_empty() {
+            return false;
+        }
+        match self
+            .no_redirect_client
+            .get(url)
+            .timeout(Duration::from_millis(timeout_ms))
+            .send()
+            .await
+        {
+            Ok(resp) => resp.status().as_u16() < 500,
+            Err(_) => false,
+        }
+    }
+
+    /// Fetches a plain-text GET URL directly within `timeout_ms`, returning trimmed body on 2xx.
+    pub async fn probe_text_url(&self, url: &str, timeout_ms: u64) -> Option<String> {
+        if url.trim().is_empty() {
+            return None;
+        }
+        let resp = self
+            .follow_client
+            .get(url)
+            .timeout(Duration::from_millis(timeout_ms))
+            .send()
+            .await
+            .ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        let text = resp.text().await.ok()?;
+        let trimmed = text.trim().to_owned();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed)
         }
     }
 

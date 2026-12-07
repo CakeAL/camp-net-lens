@@ -111,10 +111,10 @@ mod tests {
                     let (status, resp_body) = if first.starts_with("POST /common/oauth2/v2.0/token")
                     {
                         ("200 OK", r#"{"access_token":"tok-123"}"#.to_owned())
-                    } else if first.starts_with("PUT /v1.0/me/drive/special/approot") {
+                    } else if first.starts_with("PUT /v1.0/drive/special/approot") {
                         *blob_ref.lock().await = body.trim().to_owned();
                         ("200 OK", r#"{"id":"file1"}"#.to_owned())
-                    } else if first.starts_with("GET /v1.0/me/drive/special/approot") {
+                    } else if first.starts_with("GET /v1.0/drive/special/approot") {
                         ("200 OK", blob_ref.lock().await.clone())
                     } else {
                         ("404 Not Found", "not found".to_owned())
@@ -152,6 +152,17 @@ mod tests {
         client.upload_settings(&token, &settings).await.unwrap();
         let downloaded = client.download_settings(&token).await.unwrap();
         assert_eq!(downloaded, settings);
+
+        // Verify legacy ustb-wifi-tools OneDrive backup compatibility
+        use base64::Engine as _;
+        let legacy_json =
+            r#"{"account":[["U20210001","pw123"]],"ammeter_number":"5678","collapsed":true}"#;
+        *stored_blob.lock().await = base64::engine::general_purpose::URL_SAFE.encode(legacy_json);
+        let legacy_downloaded = client.download_settings(&token).await.unwrap();
+        assert_eq!(legacy_downloaded.accounts.len(), 1);
+        assert_eq!(legacy_downloaded.accounts[0].username, "U20210001");
+        assert_eq!(legacy_downloaded.ammeter_number, "5678");
+        assert!(legacy_downloaded.sidebar_collapsed);
 
         server.abort();
     }

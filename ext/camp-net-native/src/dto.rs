@@ -585,6 +585,14 @@ pub struct JsOnlineLogPage {
     pub total_time_min: f64,
     /// Aggregate flow in MB.
     pub total_flow_mb: f64,
+    /// Aggregate IPv4 download traffic in MB.
+    pub ipv4_down_mb: f64,
+    /// Aggregate IPv4 upload traffic in MB.
+    pub ipv4_up_mb: f64,
+    /// Aggregate IPv6 download traffic in MB.
+    pub ipv6_down_mb: f64,
+    /// Aggregate IPv6 upload traffic in MB.
+    pub ipv6_up_mb: f64,
     /// Individual session log rows.
     pub entries: Vec<JsOnlineLogEntry>,
 }
@@ -598,6 +606,10 @@ impl From<&core::OnlineLogPage> for JsOnlineLogPage {
             total_cost_money: p.total_cost_money,
             total_time_min: p.total_time_min,
             total_flow_mb: p.total_flow_mb,
+            ipv4_down_mb: p.ipv4_down_mb,
+            ipv4_up_mb: p.ipv4_up_mb,
+            ipv6_down_mb: p.ipv6_down_mb,
+            ipv6_up_mb: p.ipv6_up_mb,
             entries: p
                 .entries
                 .iter()
@@ -809,8 +821,12 @@ pub struct JsAppSettings {
     pub sidebar_collapsed: bool,
     /// Automatically run Portal Wi-Fi auth on launch.
     pub auto_login_portal: bool,
+    /// Automatically sign in to self-service backend on launch.
+    pub auto_login_self_service: bool,
     /// Allow automatic WebVPN fallback when campus direct portal is unreachable.
     pub use_webvpn_fallback: bool,
+    /// Enable native desktop translucent vibrancy/Mica backdrop on macOS and Windows.
+    pub window_vibrancy: bool,
 }
 
 impl From<&core::AppSettings> for JsAppSettings {
@@ -827,7 +843,9 @@ impl From<&core::AppSettings> for JsAppSettings {
             background_blur: s.background_blur,
             sidebar_collapsed: s.sidebar_collapsed,
             auto_login_portal: s.auto_login_portal,
+            auto_login_self_service: s.auto_login_self_service,
             use_webvpn_fallback: s.use_webvpn_fallback,
+            window_vibrancy: s.window_vibrancy,
         }
     }
 }
@@ -850,7 +868,9 @@ impl From<&JsAppSettings> for core::AppSettings {
         out.background_blur = s.background_blur;
         out.sidebar_collapsed = s.sidebar_collapsed;
         out.auto_login_portal = s.auto_login_portal;
+        out.auto_login_self_service = s.auto_login_self_service;
         out.use_webvpn_fallback = s.use_webvpn_fallback;
+        out.window_vibrancy = s.window_vibrancy;
         out
     }
 }

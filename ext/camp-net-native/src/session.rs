@@ -133,6 +133,16 @@ impl CampusSession {
         Ok(summary)
     }
 
+    /// Probes whether the active campus self-service portal is directly reachable without WebVPN.
+    pub async fn check_campus_reachable(this: Instance<Self>) -> Result<bool, String> {
+        let adapter = this.with(|s| s.inner.borrow().adapter.clone());
+        let adapter = adapter.ok_or_else(|| "active provider not configured".to_owned())?;
+        background(async move { adapter.check_campus_reachable().await })
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())
+    }
+
     /// Signs in to the self-service portal directly or via WebVPN (`via_webvpn = true`).
     pub async fn login(
         this: Instance<Self>,

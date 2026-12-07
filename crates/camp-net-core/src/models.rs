@@ -277,6 +277,14 @@ pub struct OnlineLogPage {
     pub total_time_min: f64,
     /// Total flow in MB across the queried range.
     pub total_flow_mb: f64,
+    /// Total IPv4 download flow in MB across the queried range.
+    pub ipv4_down_mb: f64,
+    /// Total IPv4 upload flow in MB across the queried range.
+    pub ipv4_up_mb: f64,
+    /// Total IPv6 download flow in MB across the queried range.
+    pub ipv6_down_mb: f64,
+    /// Total IPv6 upload flow in MB across the queried range.
+    pub ipv6_up_mb: f64,
     /// Normalized log entries.
     pub entries: Vec<OnlineLogEntry>,
 }
@@ -470,8 +478,12 @@ pub struct AppSettings {
     pub sidebar_collapsed: bool,
     /// Auto-trigger Portal Wi-Fi auth on startup when enabled.
     pub auto_login_portal: bool,
+    /// Auto-sign in to self-service backend on startup when enabled.
+    pub auto_login_self_service: bool,
     /// Allow fallback to WebVPN when direct self-service cannot reach campus.
     pub use_webvpn_fallback: bool,
+    /// Enable native desktop translucent vibrancy/Mica backdrop on macOS and Windows.
+    pub window_vibrancy: bool,
 }
 
 impl Default for AppSettings {
@@ -488,7 +500,9 @@ impl Default for AppSettings {
             background_blur: 0.0,
             sidebar_collapsed: false,
             auto_login_portal: false,
+            auto_login_self_service: false,
             use_webvpn_fallback: true,
+            window_vibrancy: true,
         }
     }
 }

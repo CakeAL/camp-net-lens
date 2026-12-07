@@ -286,6 +286,9 @@ mod tests {
             .unwrap();
         assert_eq!(logs.total_count, 1);
         assert_eq!(logs.entries.len(), 1);
+        assert!((logs.ipv4_down_mb - 100.0).abs() < 1e-6);
+
+        assert!(adapter.check_campus_reachable().await.unwrap());
 
         let no_data = adapter
             .fetch_online_logs("2025-01-01", "2025-01-02")
@@ -316,6 +319,36 @@ mod tests {
 
         let kwh = adapter.fetch_ammeter("1001").await.unwrap();
         assert!((kwh - 142.5).abs() < 1e-6);
+
+        server_task.abort();
+    }
+
+    #[tokio::test]
+    async fn ip_probe_falls_back_across_candidates_and_skips_invalid_bodies() {
+        let (base, server_task) = spawn_mock_server(|path, _| match path {
+            "/v4-html" => (200, vec![], "<html>error</html>".to_owned()),
+            "/v4-ok" => (200, vec![], "203.0.113.42\n".to_owned()),
+            "/v6-ok" => (200, vec![], "2001:db8::42\n".to_owned()),
+            _ => (503, vec![], "unavailable".to_owned()),
+        })
+        .await;
+
+        let base_cfg = ProviderConfig::from_toml_str(BUILTIN_USTB_TOML).unwrap();
+        let mut custom_cfg = base_cfg;
+        let ip_probe = custom_cfg.utilities.ip_probe.as_mut().unwrap();
+        ip_probe.ipv4_url = String::new();
+        ip_probe.ipv6_url = String::new();
+        ip_probe.ipv4_urls = vec![
+            format!("{base}/v4-fail"),
+            format!("{base}/v4-html"),
+            format!("{base}/v4-ok"),
+        ];
+        ip_probe.ipv6_urls = vec![format!("{base}/v6-fail"), format!("{base}/v6-ok")];
+
+        let adapter = ConfigDrivenAdapter::new(custom_cfg, false);
+        let status = adapter.probe_public_ip().await.unwrap();
+        assert_eq!(status.ipv4, "203.0.113.42");
+        assert_eq!(status.ipv6, "2001:db8::42");
 
         server_task.abort();
     }

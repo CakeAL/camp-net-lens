@@ -80,16 +80,16 @@ impl SettingsStore {
         })
     }
 
-    /// Merges a legacy `ustb-wifi-tools` `config.json` string into current settings and saves.
-    pub fn import_legacy_json(
-        &self,
+    /// Parses a legacy `ustb-wifi-tools` `config.json` string into `AppSettings`.
+    pub fn parse_legacy_json(
         raw_legacy_json: &str,
+        base: Option<AppSettings>,
         provider_id: &str,
     ) -> Result<AppSettings, CampNetError> {
         let legacy: LegacySettingJson = serde_json::from_str(raw_legacy_json).map_err(|err| {
             CampNetError::Parse(format!("failed to parse legacy config.json: {err}"))
         })?;
-        let mut settings = self.load().unwrap_or_default();
+        let mut settings = base.unwrap_or_default();
 
         if !provider_id.trim().is_empty() {
             settings.active_provider_id = provider_id.trim().to_owned();
@@ -126,7 +126,17 @@ impl SettingsStore {
         if let Some(collapsed) = legacy.collapsed {
             settings.sidebar_collapsed = collapsed;
         }
+        Ok(settings)
+    }
 
+    /// Merges a legacy `ustb-wifi-tools` `config.json` string into current settings and saves.
+    pub fn import_legacy_json(
+        &self,
+        raw_legacy_json: &str,
+        provider_id: &str,
+    ) -> Result<AppSettings, CampNetError> {
+        let current = self.load().unwrap_or_default();
+        let settings = Self::parse_legacy_json(raw_legacy_json, Some(current), provider_id)?;
         self.save(&settings)?;
         Ok(settings)
     }

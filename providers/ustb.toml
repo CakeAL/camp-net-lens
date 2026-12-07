@@ -280,8 +280,18 @@ extract = [
 ]
 
 [utilities.ip_probe]
-ipv4_url = "https://4.ipw.cn/"
-ipv6_url = "https://6.ipw.cn/"
+ipv4_urls = [
+  "https://api-ipv4.ip.sb/ip",
+  "https://v4.ident.me/",
+  "https://ipv4.icanhazip.com/",
+  "https://api.ipify.org"
+]
+ipv6_urls = [
+  "https://api-ipv6.ip.sb/ip",
+  "https://v6.ident.me/",
+  "https://ipv6.icanhazip.com/",
+  "https://api6.ipify.org"
+]
 
 [utilities.ip_location]
 provider_name = "mir6"
