@@ -63,6 +63,7 @@
 | :--- | :--- | :--- |
 | `instant` | `120ms` | 悬停洗色（`hover:`）、边框颜色渐变（`ease-out`） |
 | `fast` | `180ms` | 按钮按压缩放 `0.97`（IconButton `0.95`）、Switch 滑块切换、Toast 滑入 |
+| `panel` | `220ms` | 页面内容由下往上移动并淡入（`ease-out`） |
 | `base` | `240ms` | 导航选中项滑动背景、Segmented Tab 指示器切换、弹窗退出（`ease-in-out`） |
 | `slow` | `360ms` | Dialog / Sheet 展开（从 `scale(0.97)` + `translateY(8pt)` 淡入） |
 | `slower` | `500ms` | 页面卡片波浪式进场（capped stagger）与进度环平滑插值 |
@@ -81,7 +82,7 @@
 | 按钮按下 | `transition-transform` | `active:scale-[0.97]`（IconButton `0.95`），`fast` (`180ms`) | `motion-reduce:active:scale-100` |
 | Switch 开关 | `transition-transform` + `transition-colors` | 轨道颜色与滑块位移 `fast` (`180ms`) | 即时跳转 |
 | 桌面侧边栏折叠/展开 | `LayoutAnimation` | `base` (`240ms ease-in-out`)，宽度 `216px <-> 64px` | 跳过 `LayoutAnimation`，直接切换 |
-| 一级页面切换 | 条件交叉淡显 | `fast` (`180ms`) opacity 交叉过渡 | 即时切换 |
+| 一级页面切换 | `createMotion` 进入过渡 | `panel` (`220ms ease-out`)，新页面从下方 12pt 上移并淡入，移动端二级页面沿用 NavStack 动画 | 即时切换 |
 | Dialog / AlertDialog / Sheet | `entering` / `exiting` 或 `*StartingStyle` | 入场 `slow` (`360ms ease-out`, `scale 0.97 -> 1`, `y 8 -> 0`)；退场 `base` (`240ms ease-in`) | 即时开关 |
 | Toast 通知 | `Motion` | 从边缘滑入 `fast` (`180ms ease-out`)，退场 `120ms` | 即时显隐 |
 

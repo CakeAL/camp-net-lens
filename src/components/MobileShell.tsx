@@ -1,4 +1,4 @@
-import { Text, View, effect, keyboardFrame, platform, safeArea, untracked, type JSX } from "nsh";
+import { Text, View, effect, keyboardFrame, platform, reduceMotion, safeArea, untracked, type JSX } from "nsh";
 import { BackHandler, TabBar, isAvailable as mobileAvailable } from "nsh/mobile";
 import {
   PRIMARY_NAV_ITEMS,
@@ -10,6 +10,7 @@ import {
 } from "../store";
 import { Button, Icon, NavPage, NavStack, createNavStack } from "../ui";
 import type { ShellProps } from "./DesktopShell";
+import { PageEntrance } from "./PageEntrance";
 
 /**
  * Mobile shell for iOS and Android featuring native `NavStack` / `NavPage` headers,
@@ -79,7 +80,7 @@ export function MobileShell(props: ShellProps) {
                     : (PRIMARY_NAV_ITEMS.find((i) => i.id === route)?.label ?? "Camp Net Lens")
               }
               headerClass="bg-card text-foreground"
-
+              animation={reduceMotion() || (route !== "gallery" && route !== "about") ? "none" : undefined}
               headerLeft={
                 route === "overview" ? (
                   <Button
@@ -106,7 +107,10 @@ export function MobileShell(props: ShellProps) {
                 </Button>
               }
             >
-              <View class="flex-1 bg-background">{props.renderPage(route)}</View>
+              <View class="flex-1 bg-background">
+                {route === "about" || route === "gallery" ? props.renderPage(route) :
+                  <PageEntrance>{props.renderPage(route)}</PageEntrance>}
+              </View>
             </NavPage>
           )}
         </NavStack>
