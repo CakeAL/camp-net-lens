@@ -1,9 +1,10 @@
-import { List, Scroll, Text, View, signal } from "nsh";
+import { List, Scroll, Text, View, effect, signal, untracked } from "nsh";
 import { AccountSwitchModal } from "../components/AccountSwitchModal";
 import { LoginCard } from "../components/LoginCard";
 import {
   activeAccount,
   activeProvider,
+  activeRoute,
   formatLocalDateTime,
   isPortalBusy,
   kickOnlineDevice,
@@ -62,9 +63,13 @@ export function OverviewPage() {
   const dash = () => snap().dashboard;
   const caps = () => activeProvider()?.capabilities;
 
-  if (snap().authenticated && !snap().loading) {
-    void refreshDashboard();
-  }
+  effect(() => {
+    if (activeRoute() === "overview") {
+      untracked(() => {
+        if (snap().authenticated && !snap().loading) void refreshDashboard();
+      });
+    }
+  });
 
   const remainingRatio = () => {
     const d = dash();

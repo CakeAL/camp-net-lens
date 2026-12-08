@@ -5,7 +5,7 @@ use camp_net_core::{
     OnlineDevice, OnlineLogEntry, OnlineLogPage, OutputMapConfig, RowFormat, SessionRecord,
     YearlyBill,
 };
-use chrono::{Datelike, TimeZone, Utc};
+use chrono::{Datelike, Local, TimeZone, Utc};
 use regex::Regex;
 use reqwest::header::HeaderMap;
 use scraper::{Html, Selector};
@@ -512,7 +512,7 @@ pub fn map_yearly_bill(
         .enumerate()
         .map(|(idx, row)| {
             let start_time_ms = map_i64(row, row_fields, "start_time_ms");
-            let month = Utc
+            let month = Local
                 .timestamp_millis_opt(start_time_ms)
                 .single()
                 .map(|dt| dt.month())
@@ -693,4 +693,30 @@ pub fn map_bound_macs(
             item
         })
         .collect())
+}
+
+#[cfg(test)]
+mod yearly_bill_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn billing_month_uses_local_calendar_at_month_boundary() {
+        let january = Local.with_ymd_and_hms(2026, 1, 15, 12, 0, 0).unwrap();
+        let february = Local.with_ymd_and_hms(2026, 2, 1, 0, 0, 0).unwrap();
+        let mut map = OutputMapConfig::default();
+        map.row_fields.insert("start_time_ms".into(), "$[0]".into());
+        let bill = map_yearly_bill(
+            2026,
+            &json!({"rows": [
+                [january.timestamp_millis()], [february.timestamp_millis()]
+            ]}),
+            Some(&map),
+        )
+        .unwrap();
+        assert_eq!(
+            bill.months.iter().map(|row| row.month).collect::<Vec<_>>(),
+            vec![1, 2]
+        );
+    }
 }

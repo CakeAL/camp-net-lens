@@ -1,9 +1,10 @@
-import { List, Scroll, Text, View, effect, signal } from "nsh";
+import { List, Scroll, Text, View, effect, platform, signal } from "nsh";
 import { AuthRequiredBanner } from "../components/AuthRequiredBanner";
 import { TrafficSummaryTable } from "../components/TrafficSummaryTable";
 import {
   MONTHLY_METRIC_OPTIONS,
   activeProvider,
+  activeRoute,
   aggregateDailyBuckets,
   appSettings,
   daysAgoLocalIso,
@@ -33,6 +34,8 @@ import {
   BarChart,
   Button,
   Card,
+  CalendarDay,
+  Sheet,
   DatePicker,
   EmptyState,
   Icon,
@@ -84,6 +87,30 @@ function formatMetricCell(bucket: DailyBucket, metric: MonthlyMetricKey): string
   return formatFlowMb(val);
 }
 
+function UsageDetail(props: { bucket: DailyBucket; onLogs: () => void }) {
+  return (
+    <View class="gap-3">
+      <View class="flex-row gap-3">
+        <View class="flex-1 rounded-(--radius) bg-card p-3 gap-2">
+          <Text class="text-sm font-semibold text-foreground">IPv4 流量</Text>
+          <Text class="text-xs text-muted-foreground">{`下行  ${formatFlowMb(props.bucket.ipv4DownMb)}`}</Text>
+          <Text class="text-xs text-muted-foreground">{`上行  ${formatFlowMb(props.bucket.ipv4UpMb)}`}</Text>
+        </View>
+        <View class="flex-1 rounded-(--radius) bg-card p-3 gap-2">
+          <Text class="text-sm font-semibold text-foreground">IPv6 流量</Text>
+          <Text class="text-xs text-muted-foreground">{`下行  ${formatFlowMb(props.bucket.ipv6DownMb)}`}</Text>
+          <Text class="text-xs text-muted-foreground">{`上行  ${formatFlowMb(props.bucket.ipv6UpMb)}`}</Text>
+        </View>
+      </View>
+      <View class="flex-row flex-wrap gap-3">
+        <Text class="text-sm text-foreground">{`花费  ¥${props.bucket.costMoney.toFixed(2)}`}</Text>
+        <Text class="text-sm text-foreground">{`使用时长  ${(props.bucket.durationMin / 60).toFixed(1)} 小时`}</Text>
+      </View>
+      <Button size="sm" variant="outline" label="查看当日连接流水" onPress={props.onLogs} />
+    </View>
+  );
+}
+
 /**
  * Analytics workspace covering Monthly Calendar Usage Overview & Trend Chart,
  * Calendar-backed Daily/Range Connection Logs (defaulting to today),
@@ -108,6 +135,7 @@ export function AnalyticsPage() {
   const monthYear = signal({ year: currentYear, month: currentMonth });
   const selectedMetric = signal<MonthlyMetricKey>("ipv4_down");
   const selectedDay = signal<number | null>(now.getDate());
+  const usageDetailOpen = signal(false);
 
   const rangeMode = signal(false);
   const singleDate = signal(todayLocalIso());
@@ -131,6 +159,14 @@ export function AnalyticsPage() {
   });
 
   effect(() => {
+    const route = activeRoute();
+    if (route !== "analytics") {
+      lastMonthlyKey.set("");
+      lastLogsKey.set("");
+      lastBillKey.set("");
+      lastElectricBooted.set("");
+      return;
+    }
     const tab = activeTab();
     const isAuthed = authed();
     const ym = monthYear();
@@ -209,6 +245,17 @@ export function AnalyticsPage() {
       return null;
     }
     return monthBuckets().find((b) => b.day === day) ?? null;
+  };
+
+  const openSelectedLogs = (selected?: DailyBucket) => {
+    const bucket = selected ?? selectedBucket();
+    if (!bucket) return;
+    usageDetailOpen.set(false);
+    rangeMode.set(false);
+    singleDate.set(bucket.dateIso);
+    lastLogsKey.set(`${bucket.dateIso}..${bucket.dateIso}`);
+    activeTab.set("logs");
+    if (authed()) void loadOnlineLogs(bucket.dateIso, bucket.dateIso);
   };
 
   const monthlyLineRows = (): MultiSeriesRow[] => {
@@ -303,7 +350,15 @@ export function AnalyticsPage() {
 
         <Tabs
           value={activeTab()}
-          onChange={(v) => activeTab.set(v)}
+          onChange={(v) => {
+            if (v !== activeTab()) {
+              if (v === "monthly") lastMonthlyKey.set("");
+              if (v === "logs") lastLogsKey.set("");
+              if (v === "bill") lastBillKey.set("");
+              if (v === "electric") lastElectricBooted.set("");
+              activeTab.set(v);
+            }
+          }}
           items={[
             { id: "monthly", label: "月度概览", disabled: !caps()?.onlineLogs },
             { id: "logs", label: "每日详情", disabled: !caps()?.onlineLogs },
@@ -375,20 +430,6 @@ export function AnalyticsPage() {
                       monthYear.set({ year: currentYear, month: currentMonth });
                     }}
                   />
-                  <Button
-                    size="sm"
-                    label="刷新"
-                    busy={isAnalyticsLoading()}
-                    disabled={!authed()}
-                    testID="btn-refresh-monthly"
-                    onPress={() => {
-                      const ym = monthYear();
-                      lastMonthlyKey.set(`${ym.year}-${ym.month}`);
-                      void loadMonthlyLogs(ym.year, ym.month);
-                    }}
-                  >
-                    <Icon name="refresh-cw" size={13} tone="primary-foreground" />
-                  </Button>
                 </View>
               }
             >
@@ -428,57 +469,40 @@ export function AnalyticsPage() {
                             <View class="h-14 rounded-(--radius) border border-transparent bg-muted/20 min-w-0" />
                           }
                         >
-                          <View
-                            role="button"
-                            focusable={true}
-                            accessibilityLabel={`${cell().bucket!.day}日 ${formatMetricCell(cell().bucket!, selectedMetric())}`}
-                            onPress={() => selectedDay.set(cell().bucket!.day)}
-                            class={`h-14 rounded-(--radius) border px-0.5 py-1.5 justify-between min-w-0 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring ${heatCellClass(
-                              cell().bucket!,
-                              selectedMetric(),
-                              monthMetricMax(),
-                            )} ${selectedDay() === cell().bucket!.day ? "ring-2 ring-primary" : ""}`}
-                          >
-                            <Text class="text-[11px] font-semibold text-foreground">
-                              {`${cell().bucket!.day}日`}
-                            </Text>
-                            <Text class="text-[11px] text-foreground">
-                              {formatMetricCell(cell().bucket!, selectedMetric())}
-                            </Text>
-                          </View>
+                          <CalendarDay
+                            day={cell().bucket!.day}
+                            value={formatMetricCell(cell().bucket!, selectedMetric())}
+                            heatClass={heatCellClass(cell().bucket!, selectedMetric(), monthMetricMax())}
+                            selected={selectedDay() === cell().bucket!.day}
+                            onPress={() => {
+                              selectedDay.set(cell().bucket!.day);
+                              if (!platform.desktop) usageDetailOpen.set(true);
+                            }}
+                            preview={
+                              <View class="gap-3">
+                                <Text class="text-sm font-semibold text-popover-foreground">
+                                  {`${cell().bucket!.dateIso} 用量明细`}
+                                </Text>
+                                <UsageDetail bucket={cell().bucket!} onLogs={() => openSelectedLogs(cell().bucket!)} />
+                              </View>
+                            }
+                          />
                         </If>
                       )}
                     </Each>
                   </View>
 
                   <If when={selectedBucket() !== null}>
-                    <View class="p-3 rounded-(--radius) border border-border bg-muted/30 gap-2">
+                    <View class="p-3 rounded-(--radius) border border-border bg-muted/30 gap-3">
                       <View class="flex-row flex-wrap items-center justify-between gap-2">
-                        <Text class="text-xs font-semibold text-foreground">
+                        <Text class="text-sm font-semibold text-foreground">
                           {`${selectedBucket()!.dateIso} 用量明细`}
                         </Text>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          label="查看当日连接流水"
-                          onPress={() => {
-                            const iso = selectedBucket()!.dateIso;
-                            rangeMode.set(false);
-                            singleDate.set(iso);
-                            lastLogsKey.set(`${iso}..${iso}`);
-                            activeTab.set("logs");
-                            if (authed()) {
-                              void loadOnlineLogs(iso, iso);
-                            }
-                          }}
-                        />
+                        <If when={!platform.desktop}>
+                          <Button size="sm" variant="outline" label="查看详情" onPress={() => usageDetailOpen.set(true)} />
+                        </If>
                       </View>
-                      <Text class="text-xs text-muted-foreground">
-                        {`IPv4 下行 ${formatFlowMb(selectedBucket()!.ipv4DownMb)} · 上行 ${formatFlowMb(selectedBucket()!.ipv4UpMb)} | IPv6 下行 ${formatFlowMb(selectedBucket()!.ipv6DownMb)} · 上行 ${formatFlowMb(selectedBucket()!.ipv6UpMb)}`}
-                      </Text>
-                      <Text class="text-xs text-muted-foreground">
-                        {`花费 ¥${selectedBucket()!.costMoney.toFixed(2)} · 使用时长 ${(selectedBucket()!.durationMin / 60).toFixed(1)} 小时`}
-                      </Text>
+                      <UsageDetail bucket={selectedBucket()!} onLogs={() => openSelectedLogs()} />
                     </View>
                   </If>
 
@@ -706,18 +730,6 @@ export function AnalyticsPage() {
                       { value: String(currentYear - 2), title: `${currentYear - 2} 年` },
                     ]}
                   />
-                  <Button
-                    size="sm"
-                    label="刷新"
-                    busy={isAnalyticsLoading()}
-                    disabled={!authed()}
-                    onPress={() => {
-                      lastBillKey.set(selectedYear());
-                      void loadYearlyBill(Number(selectedYear()));
-                    }}
-                  >
-                    <Icon name="refresh-cw" size={14} tone="primary-foreground" />
-                  </Button>
                 </View>
               }
             >
@@ -873,6 +885,13 @@ export function AnalyticsPage() {
           </Card>
         </If>
       </View>
+      <If when={!platform.desktop}>
+        <Sheet open={usageDetailOpen()} title={`${selectedBucket()?.dateIso ?? ""} 用量明细`} onOpenChange={(open) => usageDetailOpen.set(open)}>
+          <If when={selectedBucket() !== null}>
+            <UsageDetail bucket={selectedBucket()!} onLogs={() => openSelectedLogs()} />
+          </If>
+        </Sheet>
+      </If>
     </Scroll>
   );
 }

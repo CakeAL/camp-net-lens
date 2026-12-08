@@ -335,13 +335,6 @@ name = "江苏大学 IPv6"
 url = "http://speed6.ujs.edu.cn/"
 network_type = "ipv6"
 
-[links]
-change_password = "https://zifuwu.ustb.edu.cn/Self/setting/changePassword"
-official_guide = "https://mp.weixin.qq.com/s/7HBNktUNzvEAPWowcV82Nw"
-portal_login_page = "http://login.ustb.edu.cn/"
-portal_logout_page = "http://202.204.48.66/"
-v6_notice = "http://cipp.ustb.edu.cn/app.IAManage/index.jsp?m=iamanage&c=Notice&a=noticeInfo&id=22"
-
 [guides]
 billing_tip = "IPv6 上下行及 IPv4 上行均不计费，仅对超出套餐赠送额度的 IPv4 下行流量计费。"
 mac_random_hint_video = "https://www.bilibili.com/video/av792486473/"

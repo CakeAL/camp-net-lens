@@ -25,15 +25,17 @@ export function AccountSwitchModal(props: AccountSwitchModalProps) {
   const handleAddAndSwitch = async () => {
     const u = newUsername().trim();
     const p = newPassword();
+    const accountLabel = newLabel().trim();
     if (!u || !p) {
       return;
     }
-    await saveOrUpdateAccount({ username: u, password: p, label: newLabel().trim() });
+    const result = await loginSelfService(u, p, useVpn());
+    if (!result) return;
+    await saveOrUpdateAccount({ username: u, password: p, label: accountLabel });
     newUsername.set("");
     newPassword.set("");
     newLabel.set("");
     props.onOpenChange(false);
-    await loginSelfService(u, p, useVpn());
   };
 
   return (
@@ -77,9 +79,11 @@ export function AccountSwitchModal(props: AccountSwitchModalProps) {
                       variant="secondary"
                       label="切换并登录"
                       onPress={async () => {
-                        await updateSettings({ activeAccountIndex: idx() });
-                        props.onOpenChange(false);
-                        await loginSelfService(acc().username, acc().password, useVpn());
+                        const result = await loginSelfService(acc().username, acc().password, useVpn());
+                        if (result) {
+                          await updateSettings({ activeAccountIndex: idx() });
+                          props.onOpenChange(false);
+                        }
                       }}
                     />
                     <Button

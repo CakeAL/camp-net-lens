@@ -6,8 +6,8 @@ import windowsGuideImg from "../../assets/guides/mac-windows.png";
 import { AuthRequiredBanner } from "../components/AuthRequiredBanner";
 import {
   activeProvider,
+  activeRoute,
   boundMacsState,
-  isAnalyticsLoading,
   isToolsLoading,
   loadBoundMacs,
   localMacsState,
@@ -53,10 +53,17 @@ export function DevicesPage() {
   const caps = () => activeProvider()?.capabilities;
   const authed = () => sessionSnapshot().authenticated;
 
-  // Automatically probe local NICs on entering DevicesPage (no manual click required).
-  void probeLocalNetworkMacs();
+  effect(() => {
+    if (activeRoute() === "devices") {
+      void probeLocalNetworkMacs();
+    }
+  });
 
   effect(() => {
+    if (activeRoute() !== "devices") {
+      loadedForAuth.set(false);
+      return;
+    }
     const isAuthed = authed();
     if (isAuthed && !loadedForAuth()) {
       loadedForAuth.set(true);
@@ -150,16 +157,6 @@ export function DevicesPage() {
                   variant={matchedCurrentMac() ? "success" : "outline"}
                 />
               </If>
-              <Button
-                size="sm"
-                variant="ghost"
-                accessibilityLabel="重新探测本机网卡"
-                busy={isToolsLoading()}
-                testID="btn-probe-local-macs"
-                onPress={() => void probeLocalNetworkMacs()}
-              >
-                <Icon name="refresh-cw" size={14} tone="muted" />
-              </Button>
             </View>
           }
         >
@@ -224,16 +221,6 @@ export function DevicesPage() {
                   testID="btn-unbind-current"
                   onPress={() => void unbindCurrentDevice()}
                 />
-                <Button
-                  size="sm"
-                  label="刷新列表"
-                  busy={isAnalyticsLoading()}
-                  disabled={!authed()}
-                  testID="btn-refresh-macs"
-                  onPress={() => void loadBoundMacs()}
-                >
-                  <Icon name="refresh-cw" size={14} tone="primary-foreground" />
-                </Button>
               </View>
             }
           >
@@ -245,7 +232,7 @@ export function DevicesPage() {
                   title={authed() ? "暂无已绑定 MAC 设备" : "请先登录校园网自助服务"}
                   description={
                     authed()
-                      ? "点击右上角刷新列表以拉取自助服务后台已绑定的终端。"
+                      ? "当前账号没有已绑定的无感知认证设备。"
                       : "登录后将自动拉取您名下所有已绑定的无感知认证设备。"
                   }
                 />

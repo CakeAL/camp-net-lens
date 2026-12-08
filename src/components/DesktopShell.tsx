@@ -6,7 +6,6 @@ import {
 } from "nsh/desktop";
 import {
   DESKTOP_NAV_ITEMS,
-  activeProvider,
   activeRoute,
   appSettings,
   navigateTo,
@@ -112,7 +111,6 @@ export function DesktopShell(props: ShellProps) {
 
   const bar = () => titleBar();
   const snap = () => sessionSnapshot();
-  const provider = () => activeProvider();
   const translucent = () =>
     (platform.os === "macos" || platform.os === "windows") && appSettings().windowVibrancy;
   const hasWallpaper = () => Boolean(wallpaperSource());
@@ -221,24 +219,8 @@ export function DesktopShell(props: ShellProps) {
             </View>
           </View>
 
-          {/* Footer: Provider pill + Collapse toggle */}
+          {/* Footer: Collapse toggle */}
           <View class="px-2 gap-2">
-            <If when={Boolean(provider())}>
-              <View
-                class="px-2.5 py-2 rounded-(--radius) bg-card border border-border gap-1 self-start"
-                style={labelMotion()}
-                accessibilityElementsHidden={collapsed()}
-              >
-                <Text class="text-xs font-medium text-foreground">{provider()?.name}</Text>
-                <View class="flex-row items-center gap-1.5">
-                  <Badge
-                    label={snap().authenticated ? (snap().viaWebvpn ? "WebVPN" : "已登录") : "未认证"}
-                    variant={snap().authenticated ? "success" : "outline"}
-                  />
-                  <Text class="text-[11px] text-muted-foreground">{provider()?.shortName}</Text>
-                </View>
-              </View>
-            </If>
 
             <Button
               variant="ghost"
@@ -286,16 +268,6 @@ export function DesktopShell(props: ShellProps) {
                   onPress={() => navigateTo("settings")}
                 />
               </If>
-              <Button
-                size="sm"
-                variant="outline"
-                busy={snap().loading}
-                accessibilityLabel="刷新仪表盘数据"
-                onPress={() => void refreshDashboard()}
-              >
-                <Icon name="refresh-cw" size={14} tone="foreground" />
-                <Text class="text-xs font-medium text-foreground">刷新</Text>
-              </Button>
             </View>
           </View>
 

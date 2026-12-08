@@ -9,10 +9,11 @@ import {
   loginCampusPortal,
   loginSelfService,
   probeCampusNetwork,
+  removeAccount,
   saveOrUpdateAccount,
   sessionSnapshot,
 } from "../store";
-import { Badge, Button, Card, Icon, Input, Switch } from "../ui";
+import { Badge, Button, Card, Icon, Input, Switch, confirmAlert } from "../ui";
 
 export interface LoginCardProps {
   /** Compact inline mode used when re-authenticating or switching accounts. */
@@ -60,33 +61,29 @@ export function LoginCard(props: LoginCardProps) {
   const handleSelfLogin = async () => {
     const u = username().trim();
     const p = password();
+    const accountLabel = label().trim();
+    const remember = rememberAccount();
     if (!u || !p) {
       return;
     }
-    if (rememberAccount()) {
-      await saveOrUpdateAccount({
-        username: u,
-        password: p,
-        label: label().trim(),
-      });
+    const result = await loginSelfService(u, p, viaWebvpn());
+    if (result && remember) {
+      await saveOrUpdateAccount({ username: u, password: p, label: accountLabel });
     }
-    await loginSelfService(u, p, viaWebvpn());
   };
 
   const handlePortalLogin = async () => {
     const u = username().trim();
     const p = password();
+    const accountLabel = label().trim();
+    const remember = rememberAccount();
     if (!u || !p) {
       return;
     }
-    if (rememberAccount()) {
-      await saveOrUpdateAccount({
-        username: u,
-        password: p,
-        label: label().trim(),
-      });
+    const result = await loginCampusPortal(u, p);
+    if (result?.success && remember) {
+      await saveOrUpdateAccount({ username: u, password: p, label: accountLabel });
     }
-    await loginCampusPortal(u, p);
   };
 
   return (
@@ -150,16 +147,41 @@ export function LoginCard(props: LoginCardProps) {
           <View class="flex-row flex-wrap gap-1.5">
             <Each of={appSettings().accounts}>
               {(acc) => (
-                <Button
-                  size="sm"
-                  variant={username() === acc().username ? "secondary" : "outline"}
-                  label={acc().label ? `${acc().label} (${acc().username})` : acc().username}
-                  onPress={() => {
-                    username.set(acc().username);
-                    password.set(acc().password);
-                    label.set(acc().label);
-                  }}
-                />
+                <View class="flex-row items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant={username() === acc().username ? "secondary" : "outline"}
+                    label={acc().label ? `${acc().label} (${acc().username})` : acc().username}
+                    onPress={() => {
+                      userTouchedFields.set(true);
+                      username.set(acc().username);
+                      password.set(acc().password);
+                      label.set(acc().label);
+                    }}
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    accessibilityLabel={`删除账号 ${acc().username}`}
+                    onPress={async () => {
+                      const account = acc().username;
+                      const ok = await confirmAlert({
+                        title: "删除已保存账号",
+                        description: `移除账号 ${account} 的本地凭据？`,
+                      });
+                      if (!ok) return;
+                      await removeAccount(account);
+                      if (username() === account) {
+                        userTouchedFields.set(true);
+                        username.set("");
+                        password.set("");
+                        label.set("");
+                      }
+                    }}
+                  >
+                    <Icon name="trash-2" size={14} tone="muted" />
+                  </Button>
+                </View>
               )}
             </Each>
           </View>

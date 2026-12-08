@@ -450,25 +450,6 @@ export function SettingsPage() {
           </Card>
         </If>
 
-        <If when={(activeProvider()?.links.length ?? 0) > 0}>
-          <Card title="校园网链接">
-            <View class="flex-row flex-wrap gap-2">
-              <Each of={activeProvider()?.links ?? []}>
-                {(link) => (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    label={link().key}
-                    onPress={() => void openUrl(link().url)}
-                  >
-                    <Icon name="external-link" size={12} tone="foreground" />
-                  </Button>
-                )}
-              </Each>
-            </View>
-          </Card>
-        </If>
-
         {/* Import Provider TOML Modal */}
         <Dialog
           open={importModalOpen()}

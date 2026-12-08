@@ -149,8 +149,8 @@ export async function loginCampusPortal(
   try {
     const res = await s.portalLogin(username, password);
     showToast(
-      res.message || "校园网 Wi-Fi 认证成功",
-      "success",
+      res.message || (res.success ? "校园网 Wi-Fi 认证成功" : "校园网 Wi-Fi 认证未通过"),
+      res.success ? "success" : "error",
       res.viaIpv6 ? `IPv6 隧道认证 · 第 ${res.attempts} 次尝试` : `直连认证 · 第 ${res.attempts} 次尝试`,
     );
     return res;

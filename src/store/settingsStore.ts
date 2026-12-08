@@ -223,7 +223,9 @@ export async function saveOrUpdateAccount(cred: JsAccountCredential): Promise<vo
 export async function removeAccount(username: string): Promise<void> {
   const current = settingsSignal();
   const nextAccounts = current.accounts.filter((a) => a.username !== username);
-  const nextIdx = Math.min(current.activeAccountIndex, Math.max(0, nextAccounts.length - 1));
+  const activeUsername = current.accounts[current.activeAccountIndex]?.username;
+  const retainedIndex = nextAccounts.findIndex((account) => account.username === activeUsername);
+  const nextIdx = retainedIndex >= 0 ? retainedIndex : Math.min(current.activeAccountIndex, Math.max(0, nextAccounts.length - 1));
   await updateSettings({ accounts: nextAccounts, activeAccountIndex: nextIdx });
 }
 

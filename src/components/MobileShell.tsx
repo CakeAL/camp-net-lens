@@ -4,8 +4,6 @@ import {
   PRIMARY_NAV_ITEMS,
   activeRoute,
   navigateTo,
-  refreshDashboard,
-  sessionSnapshot,
   type AppRoute,
 } from "../store";
 import { Button, Icon, NavPage, NavStack, PageBottomInset, createNavStack } from "../ui";
@@ -91,13 +89,6 @@ export function MobileShell(props: ShellProps) {
                   label: "关于与帮助",
                   onPress: () => navigateTo("about"),
                 }] : undefined,
-                headerRightItems: [{
-                  key: "mobile-refresh",
-                  symbol: "arrow.clockwise",
-                  label: "刷新数据",
-                  disabled: sessionSnapshot().loading,
-                  onPress: () => void refreshDashboard(),
-                }],
               }}
               headerLeft={
                 !nativeIosBar && route === "overview" ? (
@@ -112,18 +103,7 @@ export function MobileShell(props: ShellProps) {
                   </Button>
                 ) : undefined
               }
-              headerRight={nativeIosBar ? undefined : (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  accessibilityLabel="刷新数据"
-                  testID="mobile-refresh"
-                  busy={sessionSnapshot().loading}
-                  onPress={() => void refreshDashboard()}
-                >
-                  <Icon name="refresh-cw" size={18} tone="foreground" />
-                </Button>
-              )}
+
             >
               <View
                 class="flex-1 min-w-0 bg-background"
