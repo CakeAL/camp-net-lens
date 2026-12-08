@@ -54,6 +54,7 @@
   - 系统原生 `NavPage` 头部 + 底部 5-Tab 导航（`概览 / 用量 / 设备 / 工具 / 设置`）。
   - iOS 顶栏使用 UIKit 原生图标按钮，由导航栏居中绘制玻璃按钮内的图标。Android 顶栏使用应用图标。
   - iOS 底部玻璃栏浮在主页面内容上方。滚动视图按底栏实测高度增加底部滚动余量。
+  - Android 底栏使用应用中性色表面、语义化 Tabs 和与桌面一致的 Lucide 图标，选中项采用当前强调色。
   - 窄屏卡片标题与操作区上下排列。按钮组换行，页面内容限制在横向安全区内。
   - 所有可点击热区 >= `44×44pt`（iOS）/ `48×48dp`（Android），适配 `env(safe-area-inset-*)` 与软件盘避让 `env(keyboard-inset-height)`。
   - 次级选择器、切号确认、MAC 固定指南优先使用底部 `Sheet` 与系统 `AlertDialog`。
@@ -90,6 +91,7 @@
 | 移动端横竖屏和卡片换行（总览、统计、设备、工具、设置、关于、画廊） | 原生 Flex / Grid 重排 | 即时换行，无额外位移动画 | 即时重排 |
 | iOS 顶栏按钮按下 | UIKit 原生导航栏按钮 | 系统反馈，图标位置保持不变 | 跟随系统 |
 | iOS 正文滚入玻璃底栏后方 | 原生滚动与 TabBar 材质合成 | 底栏位置固定，内容随手势在其后滚动 | 跟随系统 |
+| Android 底栏切换选中项 | `Tabs` 原生指示器 | 指示器随选中项弹簧移动，图标及文字立即切换强调色 | 指示器即时换位 |
 | Dialog / AlertDialog / Sheet | `entering` / `exiting` 或 `*StartingStyle` | 入场 `slow` (`360ms ease-out`, `scale 0.97 -> 1`, `y 8 -> 0`)；退场 `base` (`240ms ease-in`) | 即时开关 |
 | Toast 通知 | `Motion` | 从边缘滑入 `fast` (`180ms ease-out`)，退场 `120ms` | 即时显隐 |
 

@@ -1,4 +1,4 @@
-import { Text, View, effect, keyboardFrame, platform, reduceMotion, safeArea, signal, untracked, type JSX } from "nsh";
+import { View, effect, keyboardFrame, platform, reduceMotion, safeArea, signal, untracked, type JSX } from "nsh";
 import { BackHandler, TabBar, isAvailable as mobileAvailable } from "nsh/mobile";
 import {
   PRIMARY_NAV_ITEMS,
@@ -6,9 +6,16 @@ import {
   navigateTo,
   type AppRoute,
 } from "../store";
-import { Button, Icon, NavPage, NavStack, PageBottomInset, createNavStack } from "../ui";
+import { Button, Icon, NavPage, NavStack, PageBottomInset, Tabs, createNavStack } from "../ui";
 import type { ShellProps } from "./DesktopShell";
 import { PageEntrance } from "./PageEntrance";
+
+const navigationItems = PRIMARY_NAV_ITEMS.map(({ id, label, shortLabel, icon }) => ({
+  id,
+  label: shortLabel,
+  accessibilityLabel: label,
+  icon,
+}));
 
 /**
  * Mobile shell for iOS and Android featuring native `NavStack` / `NavPage` headers,
@@ -40,8 +47,8 @@ export function MobileShell(props: ShellProps) {
   }
 
   const selectedIndex = () => {
-    const cur = activeRoute() === "gallery" ? "settings" : activeRoute();
-    const idx = PRIMARY_NAV_ITEMS.findIndex((i) => i.id === cur);
+    const route = activeRoute();
+    const idx = PRIMARY_NAV_ITEMS.findIndex((item) => item.id === route);
     return idx >= 0 ? idx : 0;
   };
 
@@ -119,15 +126,15 @@ export function MobileShell(props: ShellProps) {
         </NavStack>
       </View>
 
-      <If when={mobileAvailable && showTabs()}>
+      <If when={nativeIosBar && showTabs()}>
         <TabBar
           testID="mobile-tab-bar"
-          class={nativeIosBar ? "absolute inset-x-0" : undefined}
-          style={nativeIosBar ? { bottom: kbd().height } : undefined}
-          onLayout={nativeIosBar ? ({ bounds }) => tabBarHeight.set(bounds.size.height) : undefined}
+          class="absolute inset-x-0"
+          style={{ bottom: kbd().height }}
+          onLayout={({ bounds }) => tabBarHeight.set(bounds.size.height)}
           items={PRIMARY_NAV_ITEMS.map((item) => ({
             title: item.shortLabel,
-            icon: platform.os === "android" ? item.androidDrawable : item.iosSymbol,
+            icon: item.iosSymbol,
           }))}
           selectedIndex={selectedIndex()}
           onChange={(ev) => {
@@ -139,39 +146,19 @@ export function MobileShell(props: ShellProps) {
         />
       </If>
 
-      {/* Fallback touch tab bar in non-native mobile/narrow test previews */}
-      <If when={!mobileAvailable && showTabs()}>
-        <View
-          class="flex-row items-center justify-around border-t border-border bg-card px-2 py-1.5"
-          style={{ paddingBottom: Math.max(8, insets().bottom) }}
-        >
-          <Each of={[...PRIMARY_NAV_ITEMS]}>
-            {(item) => (
-              <Button
-                variant="ghost"
-                accessibilityLabel={item().label}
-                onPress={() => navigateTo(item().id)}
-                class="min-w-12 min-h-11 px-2"
-              >
-                <View class="items-center gap-0.5">
-                  <Icon
-                    name={item().icon}
-                    size={18}
-                    tone={activeRoute() === item().id ? "primary" : "muted"}
-                  />
-                  <Text
-                    class={
-                      activeRoute() === item().id
-                        ? "text-[11px] font-semibold text-primary"
-                        : "text-[11px] text-muted-foreground"
-                    }
-                  >
-                    {item().shortLabel}
-                  </Text>
-                </View>
-              </Button>
-            )}
-          </Each>
+      <If when={!nativeIosBar && showTabs()}>
+        <View class="px-3 pt-1.5" style={{ paddingBottom: insets().bottom + 8 }}>
+          <Tabs
+            variant="navigation"
+            testID="mobile-tab-bar"
+            accessibilityLabel="主导航"
+            items={navigationItems}
+            value={activeRoute()}
+            onChange={(id) => {
+              const destination = PRIMARY_NAV_ITEMS.find((item) => item.id === id);
+              if (destination) navigateTo(destination.id);
+            }}
+          />
         </View>
       </If>
     </View>
