@@ -1,5 +1,5 @@
 import { View, appInfo, effect, mount, platform, untracked } from "nsh";
-import { Window, type Backdrop } from "nsh/desktop";
+import { Application, Window, isAvailable as desktopAvailable, type Backdrop } from "nsh/desktop";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { AboutPage } from "./src/pages/AboutPage";
@@ -66,6 +66,10 @@ export function App() {
       <AppToastViewport />
     </View>
   );
+}
+
+if (desktopAvailable) {
+  Application.setQuitMode("lastWindowClosed");
 }
 
 mount(() => (
