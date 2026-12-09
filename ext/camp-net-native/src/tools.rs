@@ -4,8 +4,7 @@ use camp_net_engine::{ProviderAdapter, ProviderRegistry};
 use nsh_core::prelude::*;
 
 use crate::dto::{
-    JsIpLocationInfo, JsLocalInterfaceMac, JsLocalMacProbeResult, JsPublicIpStatus,
-    JsSystemAccentInfo, resolve_data_dir,
+    JsIpLocationInfo, JsLocalMacProbeResult, JsPublicIpStatus, JsSystemAccentInfo, resolve_data_dir,
 };
 
 /// Native network utility and OS integration helpers exposed to TSX.
@@ -114,6 +113,8 @@ impl NetTools {
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn probe_local_macs_impl() -> JsLocalMacProbeResult {
     use std::collections::BTreeMap;
+
+    use crate::dto::JsLocalInterfaceMac;
 
     let Ok(addrs) = if_addrs::get_if_addrs() else {
         return JsLocalMacProbeResult {

@@ -7,7 +7,7 @@ publish = false
 [workspace]
 
 [dependencies]
-nsh-core = "0.8.1"
+nsh-core = "0.9.0"
 camp-net-core = { path = "../../crates/camp-net-core" }
 camp-net-engine = { path = "../../crates/camp-net-engine" }
 camp-net-sync = { path = "../../crates/camp-net-sync" }

@@ -50,7 +50,7 @@ describe("App shell & reactive stores", () => {
   test("renders desktop shell and supports route navigation", async () => {
     const app = await open("./App.tsx", { platform: "macos", width: 1120, height: 740 });
     await app.waitFor("id:app-root");
-    await app.waitFor("text:北京科技大学");
+    await app.waitFor("text:连接 北京科技大学");
     await app.press("id:nav-tools");
     await app.waitFor("id:tools-page");
     disposeSessionStore();
