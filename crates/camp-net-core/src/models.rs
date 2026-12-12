@@ -474,6 +474,10 @@ pub struct AppSettings {
     pub background_opacity: f64,
     /// Custom background blur radius in logical px.
     pub background_blur: f64,
+    /// Keep the desktop application in the notification area.
+    pub tray_enabled: bool,
+    /// Stable names of cards visible in the tray popup.
+    pub tray_cards: Vec<String>,
     /// Whether the desktop sidebar is collapsed.
     pub sidebar_collapsed: bool,
     /// Auto-trigger Portal Wi-Fi auth on startup when enabled.
@@ -498,6 +502,10 @@ impl Default for AppSettings {
             background_image_path: String::new(),
             background_opacity: 0.25,
             background_blur: 0.0,
+            tray_enabled: false,
+            tray_cards: ["remaining", "today", "ipv4", "ipv6", "balance", "electric"]
+                .map(String::from)
+                .into(),
             sidebar_collapsed: false,
             auto_login_portal: false,
             auto_login_self_service: false,

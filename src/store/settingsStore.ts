@@ -33,6 +33,8 @@ const DEFAULT_SETTINGS: JsAppSettings = {
   backgroundImagePath: "",
   backgroundOpacity: 0.25,
   backgroundBlur: 0,
+  trayEnabled: false,
+  trayCards: ["remaining", "today", "ipv4", "ipv6", "balance", "electric"],
   sidebarCollapsed: false,
   autoLoginPortal: false,
   autoLoginSelfService: false,

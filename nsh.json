@@ -3,6 +3,7 @@
   "id": "com.cakeal.campnetlens",
   "version": "2.0.0",
   "build": 1,
+  "singleInstance": true,
   "icon": {
     "macos": "assets/icon.jpg",
     "windows": ".nsh/camp-net-icon.png",

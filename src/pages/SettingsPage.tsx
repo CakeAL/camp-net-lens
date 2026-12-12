@@ -1,3 +1,4 @@
+import { TraySettings } from "../components/TrayPanel";
 import { Clipboard, Picker, Scroll, Text, View, WebView, openUrl, platform, signal } from "nsh";
 import { ProviderStore } from "camp-net-native";
 import {
@@ -131,6 +132,8 @@ export function SettingsPage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="settings-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
+        <TraySettings />
+
         {/* Campus Provider Management */}
         <Card
           title="校园网配置（Providers）"

@@ -822,6 +822,10 @@ pub struct JsAppSettings {
     pub background_opacity: f64,
     /// Custom background blur radius.
     pub background_blur: f64,
+    /// Keep running in the desktop menu bar or notification area.
+    pub tray_enabled: bool,
+    /// Visible menu bar card identifiers.
+    pub tray_cards: Vec<String>,
     /// Whether the desktop sidebar starts collapsed.
     pub sidebar_collapsed: bool,
     /// Automatically run Portal Wi-Fi auth on launch.
@@ -846,6 +850,8 @@ impl From<&core::AppSettings> for JsAppSettings {
             background_image_path: s.background_image_path.clone(),
             background_opacity: s.background_opacity,
             background_blur: s.background_blur,
+            tray_enabled: s.tray_enabled,
+            tray_cards: s.tray_cards.clone(),
             sidebar_collapsed: s.sidebar_collapsed,
             auto_login_portal: s.auto_login_portal,
             auto_login_self_service: s.auto_login_self_service,
@@ -871,6 +877,8 @@ impl From<&JsAppSettings> for core::AppSettings {
         out.background_image_path = s.background_image_path.clone();
         out.background_opacity = s.background_opacity;
         out.background_blur = s.background_blur;
+        out.tray_enabled = s.tray_enabled;
+        out.tray_cards = s.tray_cards.clone();
         out.sidebar_collapsed = s.sidebar_collapsed;
         out.auto_login_portal = s.auto_login_portal;
         out.auto_login_self_service = s.auto_login_self_service;

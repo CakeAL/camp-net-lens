@@ -1,5 +1,6 @@
 import { View, appInfo, effect, mount, platform, untracked } from "nsh";
 import { Application, Window, isAvailable as desktopAvailable, type Backdrop } from "nsh/desktop";
+import { watchTray, trayEnabled } from "./src/components/TrayPanel";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { AboutPage } from "./src/pages/AboutPage";
@@ -47,6 +48,7 @@ const windowBackdrop = (): Backdrop =>
 export function App() {
   ensureSession();
   void bootstrapAppSettings();
+  watchTray();
   watchElectricity();
   watchDailyUsage();
   effect(() => {
@@ -79,6 +81,10 @@ if (desktopAvailable) {
 mount(() => (
   <Window
     id="main"
+    closeOnPress={!trayEnabled()}
+    onClosePress={() => {
+      if (trayEnabled()) Window.get("main")?.hide();
+    }}
     title="CampNetLens"
     titleBar={{
       style: "hidden",
