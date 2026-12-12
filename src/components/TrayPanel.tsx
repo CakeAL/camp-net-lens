@@ -6,7 +6,7 @@ import {
   todayLocalIso, updateSettings, usageStatus,
 } from "../store";
 import { Button, Card, Switch } from "../ui";
-import wifi from "../../assets/tray-wifi.svg";
+import trayIcon from "../../.nsh/camp-net-tray.png";
 
 const desktop = platform.os === "macos" || platform.os === "windows";
 const popupId = "camp-usage";
@@ -166,7 +166,7 @@ export function watchTray() {
       return;
     }
     Tray.set({
-      icon: platform.os === "macos" ? wifi : undefined,
+      icon: trayIcon,
       tooltip: "CampNetLens",
       onClick: toggle,
       menu: [
