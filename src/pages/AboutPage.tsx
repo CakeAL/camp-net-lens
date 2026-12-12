@@ -1,5 +1,4 @@
 import { Image, Scroll, Text, View, appInfo, openUrl, platform, signal } from "nsh";
-import { BridgeInfo } from "camp-net-native";
 import wechatRewardImg from "../../assets/qr_code/wechat_reward_code.jpg";
 import rednoteImg from "../../assets/qr_code/rednote.jpg";
 import bilibiliImg from "../../assets/qr_code/bilibili.jpg";
@@ -15,7 +14,7 @@ import {
   updateChecking,
   updaterStatusText,
 } from "../store";
-import { Button, Card, Collapsible, Icon, SectionHeader } from "../ui";
+import { Button, Card, Collapsible, Icon } from "../ui";
 
 const LINK_LABELS: Record<string, string> = {
   change_password: "修改校园网密码",
@@ -47,11 +46,6 @@ export function AboutPage() {
       bounces={platform.desktop}
     >
       <View class="p-4 gap-4 max-w-4xl w-full min-w-0 self-center">
-        <SectionHeader
-          title="关于 CampNetLens"
-          subtitle={`版本 ${info.version ?? "2.0.0"} · 原生桥接 v${BridgeInfo.version()} · NSH 跨平台重构版`}
-        />
-
         {/* App Overview & Updater */}
         <Card
           title="CampNetLens"

@@ -26,7 +26,6 @@ import {
   EmptyState,
   Icon,
   Input,
-  SectionHeader,
   confirmAlert,
   showToast,
   PageBottomInset,
@@ -124,11 +123,6 @@ export function DevicesPage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="devices-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
-        <SectionHeader
-          title="设备与 MAC 地址管理"
-          subtitle="自动探测本机网卡硬件地址、维护自助服务无感知设备列表与各系统固定 MAC 图文指南"
-        />
-
         <If when={!authed()}>
           <AuthRequiredBanner scopeLabel="已绑定无感知认证设备与改名解绑" />
         </If>

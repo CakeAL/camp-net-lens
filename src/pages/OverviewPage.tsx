@@ -22,7 +22,6 @@ import {
   EmptyState,
   Icon,
   ProgressRing,
-  SectionHeader,
   confirmAlert,
   PageBottomInset,
 } from "../ui";
@@ -326,26 +325,20 @@ export function OverviewPage() {
           </View>
         </If>
 
-        <SectionHeader
-          title="快捷入口"
-          subtitle="直接跳转账单热力图或网络诊断"
-          right={
-            <View class="flex-row flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                label="查看账单统计"
-                onPress={() => navigateTo("analytics")}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                label="网络工具箱"
-                onPress={() => navigateTo("tools")}
-              />
-            </View>
-          }
-        />
+        <View class="flex-row flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            label="查看账单统计"
+            onPress={() => navigateTo("analytics")}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            label="网络工具箱"
+            onPress={() => navigateTo("tools")}
+          />
+        </View>
 
         <AccountSwitchModal
           open={switcherOpen()}

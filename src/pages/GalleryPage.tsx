@@ -16,7 +16,6 @@ import {
   Input,
   LineChart,
   ProgressRing,
-  SectionHeader,
   Select,
   Sheet,
   Skeleton,
@@ -49,30 +48,24 @@ export function GalleryPage() {
   return (
     <Scroll class="flex-1 bg-transparent">
       <View class="p-4 gap-4 max-w-4xl w-full min-w-0 self-center">
-        <SectionHeader
-          title="组件与主题画廊"
-          subtitle="方案 A（NSH Official Neutral）+ 动态系统强调色"
-          right={
-            <View class="flex-row items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                label="浅色"
-                onPress={() => applyAdaptiveTheme("light", accentModeSignal())}
-              >
-                <Icon name="sun" size={14} tone="foreground" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                label="深色"
-                onPress={() => applyAdaptiveTheme("dark", accentModeSignal())}
-              >
-                <Icon name="moon" size={14} tone="foreground" />
-              </Button>
-            </View>
-          }
-        />
+        <View class="flex-row items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            label="浅色"
+            onPress={() => applyAdaptiveTheme("light", accentModeSignal())}
+          >
+            <Icon name="sun" size={14} tone="foreground" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            label="深色"
+            onPress={() => applyAdaptiveTheme("dark", accentModeSignal())}
+          >
+            <Icon name="moon" size={14} tone="foreground" />
+          </Button>
+        </View>
 
         <Card
           title="强调色预设切换"

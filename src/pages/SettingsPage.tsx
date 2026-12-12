@@ -32,7 +32,6 @@ import {
   Dialog,
   Icon,
   Input,
-  SectionHeader,
   Select,
   Switch,
   confirmAlert,
@@ -132,11 +131,6 @@ export function SettingsPage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="settings-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
-        <SectionHeader
-          title="配置与主题中心"
-          subtitle="声明式高校 TOML 管理、动态系统强调色适配与 OneDrive 云同步"
-        />
-
         {/* Campus Provider Management */}
         <Card
           title="校园网配置（Providers）"

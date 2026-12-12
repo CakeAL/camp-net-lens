@@ -10,7 +10,7 @@ import {
   publicIpState,
   webvpnResultState,
 } from "../store";
-import { Badge, Button, Card, EmptyState, Icon, Input, PageBottomInset, SectionHeader, showToast } from "../ui";
+import { Badge, Button, Card, EmptyState, Icon, Input, PageBottomInset, showToast } from "../ui";
 
 /**
  * Network diagnostic & utility toolbox covering campus Speedtest targets,
@@ -50,11 +50,6 @@ export function ToolsPage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentInset={{ bottom: bottomInset() }} testID="tools-page">
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
-        <SectionHeader
-          title="网络工具箱"
-          subtitle="校园测速站、双栈公网 IP 探测、归属地查询与 WebVPN 网址双向转换"
-        />
-
         {/* Dual-Stack IP & Geolocation */}
         <View class={platform.desktop ? "flex-row flex-wrap gap-4" : "gap-4"}>
           <Card
