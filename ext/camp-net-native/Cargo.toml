@@ -11,7 +11,6 @@ nsh-core = "0.9.0"
 camp-net-core = { path = "../../crates/camp-net-core" }
 camp-net-engine = { path = "../../crates/camp-net-engine" }
 camp-net-sync = { path = "../../crates/camp-net-sync" }
-camp-net-widget = { path = "../../crates/camp-net-widget" }
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
 if-addrs = "0.15"
@@ -21,6 +20,7 @@ mac_address = "1.1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+camp-net-widget = { path = "../../crates/camp-net-widget" }
 jni = "0.21"
 jni-verifier = { package = "jni", version = "0.22" }
 ndk-context = "0.1"

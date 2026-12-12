@@ -1,4 +1,4 @@
-//! Shared quota fetch for system widgets. Widgets run without the NSH engine.
+//! Quota fetching for Android widgets, independent of the NSH engine.
 use camp_net_core::{AccountCredential, AppSettings, ProviderConfig};
 use camp_net_engine::{ConfigDrivenAdapter, ProviderAdapter, ProviderRegistry};
 use serde::{Deserialize, Serialize};
@@ -167,16 +167,6 @@ pub fn refresh(dir: &Path) -> u32 {
         let _ = write(&output, &json);
     }
     hours
-}
-
-#[cfg(target_vendor = "apple")]
-/// # Safety
-/// The Swift caller passes a non-null, NUL-terminated file system path for this call.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn camp_quota_refresh(path: *const std::ffi::c_char) -> u32 {
-    use std::os::unix::ffi::OsStrExt;
-    let bytes = unsafe { std::ffi::CStr::from_ptr(path) }.to_bytes();
-    refresh(Path::new(std::ffi::OsStr::from_bytes(bytes)))
 }
 
 #[cfg(test)]
