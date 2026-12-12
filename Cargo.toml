@@ -4,6 +4,7 @@ members = [
     "crates/camp-net-core",
     "crates/camp-net-engine",
     "crates/camp-net-sync",
+    "crates/camp-net-widget",
 ]
 exclude = ["ext/camp-net-native"]
 

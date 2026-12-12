@@ -476,6 +476,8 @@ pub struct AppSettings {
     pub background_blur: f64,
     /// Keep the desktop application in the notification area.
     pub tray_enabled: bool,
+    /// Widget refresh interval in hours (1–12).
+    pub widget_hours: u32,
     /// Stable names of cards visible in the tray popup.
     pub tray_cards: Vec<String>,
     /// Whether the desktop sidebar is collapsed.
@@ -503,6 +505,7 @@ impl Default for AppSettings {
             background_opacity: 0.25,
             background_blur: 0.0,
             tray_enabled: false,
+            widget_hours: 2,
             tray_cards: ["remaining", "today", "ipv4", "ipv6", "balance", "electric"]
                 .map(String::from)
                 .into(),

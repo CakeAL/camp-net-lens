@@ -261,6 +261,7 @@ dependencies = [
  "camp-net-core",
  "camp-net-engine",
  "camp-net-sync",
+ "camp-net-widget",
  "if-addrs",
  "image",
  "mac_address",
@@ -281,6 +282,17 @@ dependencies = [
  "sha2 0.10.9",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "camp-net-widget"
+version = "2.0.0"
+dependencies = [
+ "camp-net-core",
+ "camp-net-engine",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

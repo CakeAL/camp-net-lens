@@ -7,6 +7,7 @@ pub mod providers;
 pub mod session;
 pub mod sync;
 pub mod tools;
+mod widget;
 
 use providers::ProviderStore;
 use session::CampusSession;

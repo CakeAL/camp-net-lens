@@ -134,6 +134,22 @@ export function SettingsPage() {
       <View class="p-4 gap-4 max-w-5xl w-full min-w-0 self-center">
         <TraySettings />
 
+        <If when={["macos", "ios", "android"].includes(platform.os) && Boolean(caps()?.selfService)}>
+          <Card title="剩余流量小部件" description="使用当前保存的账号，校外遵循 WebVPN 设置。移除所有小部件后停止刷新。">
+            <Select
+              label="自动刷新间隔"
+              value={String(appSettings().widgetHours)}
+              items={Array.from({ length: 12 }, (_, i) => ({
+                title: `每 ${i + 1} 小时`,
+                value: String(i + 1),
+              }))}
+              onChange={(value) => {
+                if (value) void updateSettings({ widgetHours: Number(value) });
+              }}
+            />
+          </Card>
+        </If>
+
         {/* Campus Provider Management */}
         <Card
           title="校园网配置（Providers）"

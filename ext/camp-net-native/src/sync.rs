@@ -69,6 +69,7 @@ impl SyncTools {
             let store = SettingsStore::new(path);
             store
                 .load()
+                .inspect(|s| crate::widget::publish(store.path(), s))
                 .map(|s| JsAppSettings::from(&s))
                 .map_err(|e| e.to_string())
         })
@@ -85,7 +86,10 @@ impl SyncTools {
         let core_settings = core::AppSettings::from(&settings);
         blocking(move || {
             let store = SettingsStore::new(path);
-            store.save(&core_settings).map_err(|e| e.to_string())
+            store
+                .save(&core_settings)
+                .inspect(|_| crate::widget::publish(store.path(), &core_settings))
+                .map_err(|e| e.to_string())
         })
         .await
         .map_err(|e| e.to_string())?
@@ -102,6 +106,7 @@ impl SyncTools {
             let store = SettingsStore::new(path);
             store
                 .import_legacy_json(&raw_legacy_json, &provider_id)
+                .inspect(|s| crate::widget::publish(store.path(), s))
                 .map(|s| JsAppSettings::from(&s))
                 .map_err(|e| e.to_string())
         })
@@ -178,8 +183,9 @@ impl SyncTools {
                 .download_settings(&token)
                 .await
                 .map_err(|e| e.to_string())?;
-            SettingsStore::new(settings_path)
+            SettingsStore::new(&settings_path)
                 .save(&downloaded)
+                .inspect(|_| crate::widget::publish(&settings_path, &downloaded))
                 .map_err(|e| e.to_string())?;
             Ok::<JsAppSettings, String>(JsAppSettings::from(&downloaded))
         })

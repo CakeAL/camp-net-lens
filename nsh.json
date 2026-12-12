@@ -10,6 +10,25 @@
     "ios": ".nsh/camp-net-icon.png",
     "android": ".nsh/camp-net-icon.png"
   },
+  "macos": {
+    "entitlements": { "com.apple.security.application-groups": ["group.com.cakeal.campnetlens"] },
+    "extensions": [{
+      "path": ".nsh/widgets/macos/CampNetQuota.appex",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.cakeal.campnetlens"],
+        "com.apple.security.app-sandbox": true,
+        "com.apple.security.network.client": true
+      }
+    }]
+  },
+  "ios": {
+    "entitlements": { "com.apple.security.application-groups": ["group.com.cakeal.campnetlens"] },
+    "extensions": [{
+      "path": ".nsh/widgets/ios/CampNetQuota.appex",
+      "simulatorPath": ".nsh/widgets/ios-simulator/CampNetQuota.appex",
+      "entitlements": { "com.apple.security.application-groups": ["group.com.cakeal.campnetlens"] }
+    }]
+  },
   "dependencies": {
     "camp-net-native": {
       "path": "ext/camp-net-native"

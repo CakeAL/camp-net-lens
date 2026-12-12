@@ -155,6 +155,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "camp-net-widget"
+version = "2.0.0"
+dependencies = [
+ "camp-net-core",
+ "camp-net-engine",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
