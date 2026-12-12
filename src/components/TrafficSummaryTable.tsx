@@ -1,6 +1,6 @@
 import { Text, View } from "nsh";
 import type { JsOnlineLogPage } from "camp-net-native";
-import { formatFlowMb } from "../pages/OverviewPage";
+import { formatFlowMb } from "../store/dailyUsage";
 import { Card } from "../ui";
 
 export interface TrafficSummaryTableProps {

@@ -48,7 +48,7 @@ import {
   type MultiSeriesRow,
   PageBottomInset,
 } from "../ui";
-import { formatFlowMb } from "./OverviewPage";
+import { formatFlowMb } from "../store/dailyUsage";
 
 function heatCellClass(bucket: DailyBucket, metric: MonthlyMetricKey, maxVal: number): string {
   const val = extractBucketMetric(bucket, metric);

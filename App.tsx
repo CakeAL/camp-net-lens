@@ -14,6 +14,7 @@ import {
   bootstrapAppSettings,
   checkAppUpdate,
   watchElectricity,
+  watchDailyUsage,
   ensureSession,
   type AppRoute,
 } from "./src/store";
@@ -47,6 +48,7 @@ export function App() {
   ensureSession();
   void bootstrapAppSettings();
   watchElectricity();
+  watchDailyUsage();
   effect(() => {
     if (appInfo().development) return;
     untracked(() => void checkAppUpdate(true));

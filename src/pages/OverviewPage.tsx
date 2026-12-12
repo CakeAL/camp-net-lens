@@ -4,6 +4,8 @@ import { LoginCard } from "../components/LoginCard";
 import {
   activeAccount,
   activeProvider,
+  dailyUsage,
+  usageStatus,
   activeRoute,
   formatLocalDateTime,
   isPortalBusy,
@@ -26,16 +28,7 @@ import {
   PageBottomInset,
 } from "../ui";
 
-/** Formats traffic in MB into readable GB or MB string. */
-export function formatFlowMb(mb: number): string {
-  if (!Number.isFinite(mb) || mb <= 0) {
-    return "0 MB";
-  }
-  if (mb >= 1024) {
-    return `${(mb / 1024).toFixed(2)} GB`;
-  }
-  return `${mb.toFixed(0)} MB`;
-}
+import { formatFlowMb } from "../store/dailyUsage";
 
 function formatDurationSec(sec: number): string {
   const mins = Math.floor(sec / 60);
@@ -202,6 +195,23 @@ export function OverviewPage() {
                 </View>
               </Card>
             </View>
+
+            <If when={Boolean(caps()?.onlineLogs)}>
+              <Card title="今日已用流量">
+                <View class="flex-row flex-wrap items-center gap-4">
+                  <Text class="text-xl font-semibold text-foreground">
+                    {dailyUsage() ? formatFlowMb(dailyUsage()!.total) : "—"}
+                  </Text>
+                  <Text class="text-sm text-muted-foreground">
+                    {dailyUsage() ? `IPv4  ${formatFlowMb(dailyUsage()!.ipv4)}` : "IPv4  —"}
+                  </Text>
+                  <Text class="text-sm text-muted-foreground">
+                    {dailyUsage() ? `IPv6  ${formatFlowMb(dailyUsage()!.ipv6)}` : "IPv6  —"}
+                  </Text>
+                </View>
+                <Text class="text-xs text-muted-foreground">{usageStatus() || "按今日校园网连接流水统计"}</Text>
+              </Card>
+            </If>
 
             {/* Dual-Line Traffic Breakdown */}
             <Card title="本月双线流量明细">
