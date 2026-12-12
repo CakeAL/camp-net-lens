@@ -3,6 +3,12 @@
   "id": "com.cakeal.campnetlens",
   "version": "2.0.0",
   "build": 1,
+  "icon": {
+    "macos": "assets/icon.jpg",
+    "windows": ".nsh/camp-net-icon.png",
+    "ios": ".nsh/camp-net-icon.png",
+    "android": ".nsh/camp-net-icon.png"
+  },
   "dependencies": {
     "camp-net-native": {
       "path": "ext/camp-net-native"
