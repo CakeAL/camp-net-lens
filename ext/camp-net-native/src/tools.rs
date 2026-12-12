@@ -111,13 +111,31 @@ impl NetTools {
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+fn computer_name() -> String {
+    #[cfg(target_os = "macos")]
+    let name = std::process::Command::new("/usr/sbin/scutil")
+        .args(["--get", "ComputerName"])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok());
+    #[cfg(target_os = "windows")]
+    let name = std::env::var("COMPUTERNAME").ok();
+    #[cfg(target_os = "linux")]
+    let name = std::fs::read_to_string("/proc/sys/kernel/hostname").ok();
+    name.unwrap_or_default().trim().to_owned()
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn probe_local_macs_impl() -> JsLocalMacProbeResult {
     use std::collections::BTreeMap;
 
     use crate::dto::JsLocalInterfaceMac;
 
+    let computer_name = computer_name();
     let Ok(addrs) = if_addrs::get_if_addrs() else {
         return JsLocalMacProbeResult {
+            computer_name,
             supported: false,
             reason: "无法读取本机网络适配器列表".to_owned(),
             interfaces: Vec::new(),
@@ -151,6 +169,7 @@ fn probe_local_macs_impl() -> JsLocalMacProbeResult {
         .collect();
 
     JsLocalMacProbeResult {
+        computer_name,
         supported: true,
         reason: String::new(),
         interfaces,
@@ -160,6 +179,7 @@ fn probe_local_macs_impl() -> JsLocalMacProbeResult {
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 fn probe_local_macs_impl() -> JsLocalMacProbeResult {
     JsLocalMacProbeResult {
+        computer_name: String::new(),
         supported: false,
         reason: "iOS / Android 系统限制应用读取本机网卡硬件 MAC 地址，请在系统 Wi-Fi 设置中查看当前网络的私有/固定 MAC。".to_owned(),
         interfaces: Vec::new(),

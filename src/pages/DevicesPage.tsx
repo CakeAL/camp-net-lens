@@ -95,6 +95,7 @@ export function DevicesPage() {
   };
 
   const isLocalMac = (mac: string) => localMacSet().has(normalizeMacHex(mac));
+  const computerName = () => localMacsState()?.computerName ?? "";
 
   const copyMac = async (mac: string) => {
     await Clipboard.writeText(mac);
@@ -210,7 +211,7 @@ export function DevicesPage() {
         <If when={Boolean(caps()?.macManagement)}>
           <Card
             title="已绑定无感知认证设备"
-            description="高亮行代表匹配到本机网卡；支持修改终端备注、解绑失效随机 MAC 或一键注销本机"
+            description="与本机网卡 MAC 地址匹配的设备会高亮显示"
             headerRight={
               <View class="flex-row flex-wrap items-center gap-2">
                 <Button
@@ -245,8 +246,8 @@ export function DevicesPage() {
               >
                 {(item) => (
                   <View
-                    class={`py-3 px-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
-                      isLocalMac(item().mac) ? "bg-accent/50 border-l-2 border-l-primary" : ""
+                    class={`py-3 pr-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
+                      isLocalMac(item().mac) ? "bg-primary/15 border-l-4 border-l-primary pl-1" : "pl-2"
                     }`}
                   >
                     <View class="flex-1 min-w-52 max-w-full gap-0.5">
@@ -265,7 +266,7 @@ export function DevicesPage() {
                           <Badge label="哑终端" variant="neutral" />
                         </If>
                       </View>
-                      <Text class="text-xs text-muted-foreground">
+                      <Text class={isLocalMac(item().mac) ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
                         {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${normalizeDateText(item().lastLogin) || "--"})`}
                       </Text>
                     </View>
@@ -278,8 +279,11 @@ export function DevicesPage() {
                           label="改名"
                           disabled={!authed()}
                           onPress={() => {
-                            editingMac.set(item());
-                            aliasInput.set(item().alias);
+                            const device = item();
+                            aliasInput.set(
+                              !device.alias.trim() && isLocalMac(device.mac) ? computerName() : device.alias,
+                            );
+                            editingMac.set(device);
                           }}
                         >
                           <Icon name="pencil" size={13} tone="foreground" />
@@ -391,6 +395,20 @@ export function DevicesPage() {
             value={aliasInput()}
             onChangeText={(v) => aliasInput.set(v)}
           />
+          <If when={Boolean(computerName())}>
+            <View class="flex-row flex-wrap items-center gap-2">
+              <Text class="flex-1 min-w-32 text-xs text-muted-foreground">
+                {aliasInput() === computerName() ? "已填入本机名称，保存后生效" : computerName()}
+              </Text>
+              <Button
+                size="sm"
+                variant="outline"
+                label="使用本机名称"
+                disabled={aliasInput() === computerName()}
+                onPress={() => aliasInput.set(computerName())}
+              />
+            </View>
+          </If>
         </Dialog>
       </View>
     </Scroll>

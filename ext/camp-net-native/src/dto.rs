@@ -702,6 +702,8 @@ pub struct JsLocalInterfaceMac {
 #[derive(Debug, Clone, Default, JsObject)]
 #[non_exhaustive]
 pub struct JsLocalMacProbeResult {
+    /// System computer name for local alias suggestions, empty when unavailable.
+    pub computer_name: String,
     /// `true` on desktop OSes, `false` on mobile where hardware MAC reads are restricted.
     pub supported: bool,
     /// User-facing explanation when `supported` is `false`.
