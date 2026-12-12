@@ -92,6 +92,40 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    #[tokio::test]
+    async fn automatic_meter_reads_retry_failures_and_skip_successes() {
+        let dir = temp_dir("automatic");
+        let store = ElectricLedgerStore::for_meter(&dir, "test", "11").unwrap();
+        assert!(
+            store
+                .collect_today("11", || async {
+                    Err(camp_net_core::CampNetError::NoData("offline".into()))
+                })
+                .await
+                .is_err()
+        );
+        let attempts = std::sync::atomic::AtomicUsize::new(0);
+        let read = || {
+            store.collect_today("11", || async {
+                attempts.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                tokio::task::yield_now().await;
+                Ok(10.0)
+            })
+        };
+        let (a, b) = tokio::join!(read(), read());
+        assert_eq!(a.unwrap(), b.unwrap());
+        assert_eq!(attempts.into_inner(), 1);
+        assert!(
+            ElectricLedgerStore::for_meter(&dir, "test", "12")
+                .unwrap()
+                .load("12")
+                .unwrap()
+                .readings
+                .is_empty()
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn electric_ledger_deduplicates_daily_and_computes_usage_average() {
         let dir = temp_dir("ledger");

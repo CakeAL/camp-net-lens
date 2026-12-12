@@ -112,11 +112,13 @@ impl SyncTools {
     /// Loads chronological dormitory electricity history for `ammeter_number`.
     pub async fn load_electric_ledger(
         ammeter_number: String,
+        provider_id: String,
         data_dir: Option<String>,
     ) -> Result<JsElectricLedger, String> {
-        let path = resolve_data_dir(data_dir).join("electric_ledger.json");
+        let path = resolve_data_dir(data_dir);
         blocking(move || {
-            let ledger = ElectricLedgerStore::new(path);
+            let ledger = ElectricLedgerStore::for_meter(&path, &provider_id, &ammeter_number)
+                .map_err(|e| e.to_string())?;
             ledger
                 .load(&ammeter_number)
                 .map(|l| JsElectricLedger::from(&l))

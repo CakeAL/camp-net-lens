@@ -1,4 +1,4 @@
-import { signal } from "nsh";
+import { effect, lifecycle, network, signal, untracked, wakeCount } from "nsh";
 import {
   SyncTools,
   type JsBoundMac,
@@ -7,7 +7,8 @@ import {
   type JsYearlyBill,
 } from "camp-net-native";
 import { showToast, type HeatmapCellDatum } from "../ui";
-import { ensureSession, registerLogoutHook } from "./sessionStore";
+import { appSettings } from "./settingsStore";
+import { activeProvider, ensureSession, registerLogoutHook } from "./sessionStore";
 
 const yearlyBillSignal = signal<JsYearlyBill | null>(null);
 const onlineLogsSignal = signal<JsOnlineLogPage | null>(null);
@@ -364,30 +365,67 @@ export async function loadMonthlyLogs(year: number, month1Based: number): Promis
   }
 }
 
-export async function loadElectricLedgerCache(ammeterNumber: string): Promise<void> {
+let pendingMeter: { key: string; request: Promise<JsElectricLedger> } | null = null;
+
+export async function queryAndRecordAmmeter(number: string, automatic = false): Promise<void> {
+  const meter = number.trim();
+  const provider = activeProvider();
+  if (!meter || !provider?.capabilities.ammeter) return;
+  const key = JSON.stringify([provider.id, meter, todayLocalIso()]);
+  const current = () => activeProvider()?.id === provider.id && appSettings().ammeterNumber.trim() === meter;
+  if (!automatic) analyticsLoadingSignal.set(true);
   try {
-    const ledger = await SyncTools.loadElectricLedger(ammeterNumber, null);
-    electricLedgerSignal.set(ledger);
-  } catch {
-    // Ignore missing local cache before first query.
+    if (pendingMeter?.key !== key) {
+      const request = ensureSession().fetchAmmeterAndRecord(meter);
+      pendingMeter = { key, request };
+      const clear = () => {
+        if (pendingMeter?.request === request) pendingMeter = null;
+      };
+      request.then(clear, clear);
+    }
+    const ledger = await pendingMeter.request;
+    if (current()) electricLedgerSignal.set(ledger);
+    if (!automatic) showToast("已读取今日电费余量", "success");
+  } catch (err) {
+    if (!automatic) showToast("查询电费失败", "error", String(err));
+  } finally {
+    if (!automatic) analyticsLoadingSignal.set(false);
   }
 }
 
-export async function queryAndRecordAmmeter(ammeterNumber: string): Promise<void> {
-  if (!ammeterNumber.trim()) {
-    showToast("请输入宿舍电表号", "warning");
-    return;
-  }
-  analyticsLoadingSignal.set(true);
-  try {
-    const ledger = await ensureSession().fetchAmmeterAndRecord(ammeterNumber.trim());
-    electricLedgerSignal.set(ledger);
-    showToast("电费余量已更新", "success");
-  } catch (err) {
-    showToast("查询电费失败", "error", String(err));
-  } finally {
-    analyticsLoadingSignal.set(false);
-  }
+export function collectElectricityIfDue(): void {
+  const meter = appSettings().ammeterNumber.trim();
+  const ledger = electricLedgerSignal();
+  if (ledger?.ammeterNumber === meter && ledger.readings.some(r => r.date === todayLocalIso())) return;
+  if (meter && network().online) void queryAndRecordAmmeter(meter, true);
+}
+
+export function watchElectricity(): void {
+  effect(() => {
+    const provider = activeProvider();
+    const meter = appSettings().ammeterNumber.trim();
+    if (!provider?.capabilities.ammeter || !meter) {
+      electricLedgerSignal.set(null);
+      return;
+    }
+    let stale = false;
+    untracked(() => {
+      if (electricLedgerSignal()?.ammeterNumber !== meter) electricLedgerSignal.set(null);
+    });
+    void SyncTools.loadElectricLedger(meter, provider.id, null).then(ledger => {
+      if (!stale) {
+        electricLedgerSignal.set(ledger);
+        collectElectricityIfDue();
+      }
+    }).catch(() => {});
+    return () => { stale = true; };
+  });
+  effect(() => {
+    wakeCount();
+    if (network().online && lifecycle() === "active") untracked(collectElectricityIfDue);
+    const timer = setInterval(collectElectricityIfDue, 15 * 60 * 1000);
+    return () => clearInterval(timer);
+  });
 }
 
 export async function loadBoundMacs(): Promise<void> {

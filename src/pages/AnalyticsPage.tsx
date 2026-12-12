@@ -14,7 +14,6 @@ import {
   formatLocalDateTime,
   formatLocalTime,
   isAnalyticsLoading,
-  loadElectricLedgerCache,
   loadMonthlyLogs,
   loadOnlineLogs,
   loadYearlyBill,
@@ -145,15 +144,11 @@ export function AnalyticsPage() {
   const lastMonthlyKey = signal("");
   const lastLogsKey = signal("");
   const lastBillKey = signal("");
-  const lastElectricBooted = signal("");
 
   effect(() => {
     const ammeter = appSettings().ammeterNumber;
     if (ammeter && !ammeterInput()) {
       ammeterInput.set(ammeter);
-    }
-    if (ammeter) {
-      void loadElectricLedgerCache(ammeter);
     }
   });
 
@@ -163,7 +158,6 @@ export function AnalyticsPage() {
       lastMonthlyKey.set("");
       lastLogsKey.set("");
       lastBillKey.set("");
-      lastElectricBooted.set("");
       return;
     }
     const tab = activeTab();
@@ -174,14 +168,6 @@ export function AnalyticsPage() {
       ? `${dateRange()[0]}..${dateRange()[1]}`
       : `${singleDate()}..${singleDate()}`;
     const yr = selectedYear();
-    const ammeter = appSettings().ammeterNumber;
-
-    if (tab === "electric" && ammeter && lastElectricBooted() !== ammeter) {
-      lastElectricBooted.set(ammeter);
-      void queryAndRecordAmmeter(ammeter);
-      return;
-    }
-
     if (!isAuthed) {
       lastMonthlyKey.set("");
       lastLogsKey.set("");
@@ -349,7 +335,6 @@ export function AnalyticsPage() {
               if (v === "monthly") lastMonthlyKey.set("");
               if (v === "logs") lastLogsKey.set("");
               if (v === "bill") lastBillKey.set("");
-              if (v === "electric") lastElectricBooted.set("");
               activeTab.set(v);
             }
           }}

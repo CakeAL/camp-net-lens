@@ -147,3 +147,7 @@
 | 导入高校配置结果横幅 | `Motion` | `fast` (`180ms`) 滑入 | 即时显示 |
 | 排查 Tips / 赞助与社交二维码折叠 | `nsh/base` `Collapsible` `reveal` | `Collapsible` 原生高度弹簧展开（180ms 临界阻尼） | `reveal={!reduceMotion()}` 即时展开 |
 | 日期与范围选择弹窗 | `nsh/base` `DatePicker` | 桌面端悬浮日历、移动端底部 Sheet 原生过渡 | 即时开关 |
+
+### 每日自动采集 Motion Inventory
+
+电量补采完成后原位更新读数和历史列表，无主动弹窗、无位移动画。减弱动态效果时同样即时更新。

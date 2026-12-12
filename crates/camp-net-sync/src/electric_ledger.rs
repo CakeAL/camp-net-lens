@@ -31,6 +31,44 @@ impl ElectricLedgerStore {
         Self { path: path.into() }
     }
 
+    /// Separate meters without putting user-supplied text in file paths.
+    /// Assign the former single ledger to the first configured meter once.
+    pub fn for_meter(dir: &Path, provider: &str, meter: &str) -> Result<Self, CampNetError> {
+        use sha2::{Digest, Sha256};
+        let key = Sha256::digest(format!("{provider}\0{meter}"));
+        let path = dir.join(format!("electric-{key:x}.json"));
+        let legacy = dir.join("electric_ledger.json");
+        if !path.exists() && legacy.exists() {
+            std::fs::rename(legacy, &path).map_err(|e| CampNetError::Storage(e.to_string()))?;
+        }
+        Ok(Self::new(path))
+    }
+
+    /// Serialize automatic and manual reads, checking the ledger before any network I/O.
+    /// Failed requests leave the day eligible for a retry.
+    pub async fn collect_today<F, Fut>(
+        &self,
+        meter: &str,
+        fetch: F,
+    ) -> Result<ElectricLedger, CampNetError>
+    where
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = Result<f64, CampNetError>>,
+    {
+        static GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _guard = GATE.lock().await;
+        let ledger = self.load(meter)?;
+        let date = Local::now().format("%Y-%m-%d").to_string();
+        if ledger.readings.iter().any(|r| r.date == date) {
+            return Ok(ledger);
+        }
+        let reading = fetch().await?;
+        if !reading.is_finite() {
+            return Err(CampNetError::NoData("无效电表读数".into()));
+        }
+        self.record_for_date(meter, &date, reading)
+    }
+
     /// Returns the backing file path.
     #[must_use]
     pub fn path(&self) -> &Path {

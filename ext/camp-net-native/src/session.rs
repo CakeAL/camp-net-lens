@@ -343,19 +343,16 @@ impl CampusSession {
     ) -> Result<JsElectricLedger, String> {
         let (adapter, ledger_path) = this.with(|s| {
             let guard = s.inner.borrow();
-            (
-                guard.adapter.clone(),
-                guard.data_dir.join("electric_ledger.json"),
-            )
+            (guard.adapter.clone(), guard.data_dir.clone())
         });
         let adapter = adapter.ok_or_else(|| "active provider not configured".to_owned())?;
         background(async move {
-            let kwh = adapter
-                .fetch_ammeter(&ammeter_number)
-                .await
+            let meter = ammeter_number.trim();
+            let store = ElectricLedgerStore::for_meter(&ledger_path, &adapter.summary().id, meter)
                 .map_err(|e| e.to_string())?;
-            let ledger = ElectricLedgerStore::new(ledger_path)
-                .record_today(&ammeter_number, kwh)
+            let ledger = store
+                .collect_today(meter, || adapter.fetch_ammeter(meter))
+                .await
                 .map_err(|e| e.to_string())?;
             Ok::<JsElectricLedger, String>(JsElectricLedger::from(&ledger))
         })

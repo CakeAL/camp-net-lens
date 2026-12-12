@@ -161,6 +161,7 @@ export async function bootstrapAppSettings(dataDir?: string): Promise<void> {
       ...loaded,
       activeProviderId: loaded.activeProviderId || providers[0]?.id || "ustb",
     };
+    if (normalized.activeProviderId !== activeProvider()?.id) switchSessionProvider(normalized.activeProviderId);
     settingsSignal.set(normalized);
     wallpaperSignal.set(wallpaper);
     providersSignal.set(providers);

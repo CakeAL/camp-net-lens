@@ -13,6 +13,7 @@ import {
   appSettings,
   bootstrapAppSettings,
   checkAppUpdate,
+  watchElectricity,
   ensureSession,
   type AppRoute,
 } from "./src/store";
@@ -45,6 +46,7 @@ const windowBackdrop = (): Backdrop =>
 export function App() {
   ensureSession();
   void bootstrapAppSettings();
+  watchElectricity();
   effect(() => {
     if (appInfo().development) return;
     untracked(() => void checkAppUpdate(true));
