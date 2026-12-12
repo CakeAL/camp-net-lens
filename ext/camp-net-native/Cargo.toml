@@ -19,3 +19,9 @@ mac_address = "1.1"
 
 [build-dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+jni-verifier = { package = "jni", version = "0.22" }
+ndk-context = "0.1"
+rustls-platform-verifier = "0.7"

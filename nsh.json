@@ -10,6 +10,7 @@
     "ios": ".nsh/camp-net-icon.png",
     "android": ".nsh/camp-net-icon.png"
   },
+  "android": { "libraries": [".nsh/widgets/camp-quota.aar"] },
   "macos": {
     "entitlements": { "com.apple.security.application-groups": ["group.com.cakeal.campnetlens"] },
     "extensions": [{

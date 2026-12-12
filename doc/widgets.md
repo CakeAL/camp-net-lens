@@ -15,3 +15,9 @@ scripts/apple-widget.sh ios-simulator
 ```
 
 默认构建 release。设置 WIDGET_PROFILE=debug 可供本地调试。第二个参数指定架构，默认与本机一致，iOS 真机使用 arm64。WidgetKit 扩展最低 macOS 14 或 iOS 17。主应用 com.cakeal.campnetlens 和扩展 com.cakeal.campnetlens.quota 需使用同团队签名，均需授权 App Group group.com.cakeal.campnetlens。开发宿主没有该共享目录权限。配置由主应用首次打开或保存后发布至共享目录，目录排除备份。WidgetKit 仅在有实例时请求时间线。
+
+## Android
+
+执行 `scripts/android-widget.sh` 后再使用 NSH 构建 Android 应用。需要 JDK、Android SDK 和 build-tools。可用 ANDROID_HOME、ANDROID_JAR 和 AAPT2 覆盖探测路径。生成的 .nsh/widgets/camp-quota.aar 包含桌面接收器、JobService 和布局，原生入口由应用的 libnsh.so 提供。
+
+配置和快照保存在 getNoBackupFilesDir() 下。所有实例共用一个周期任务，添加或修改设置时另触发一次即时任务。删除最后一个实例会取消两项任务。

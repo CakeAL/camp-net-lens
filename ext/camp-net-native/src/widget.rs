@@ -38,3 +38,6 @@ fn apple(dir: &Path, settings: &AppSettings) {
         unsafe { camp_widget_changed() };
     }
 }
+
+#[cfg(target_os = "android")]
+mod android;
