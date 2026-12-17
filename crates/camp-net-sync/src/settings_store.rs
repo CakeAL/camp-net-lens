@@ -59,17 +59,8 @@ impl SettingsStore {
     /// Atomically replaces the device-local wallpaper and returns its image data URL.
     pub fn save_wallpaper(&self, bytes: &[u8]) -> Result<String, CampNetError> {
         let source = wallpaper_data_url(bytes)?;
-        let dir = self.directory();
-        let temp = dir.join(format!("wallpaper-{:016x}.tmp", rand::random::<u64>()));
-        let result = (|| {
-            fs::create_dir_all(dir)?;
-            fs::write(&temp, bytes)?;
-            fs::rename(&temp, dir.join("wallpaper"))
-        })();
-        if let Err(err) = result {
-            let _ = fs::remove_file(temp);
-            return Err(CampNetError::Storage(err.to_string()));
-        }
+        crate::atomic::write(&self.directory().join("wallpaper"), bytes)
+            .map_err(|err| CampNetError::Storage(err.to_string()))?;
         Ok(source)
     }
 
@@ -107,21 +98,24 @@ impl SettingsStore {
 
     /// Opens the local settings directory with the system file manager.
     pub fn open_directory(&self) -> Result<(), CampNetError> {
-        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+        let dir = self.directory();
+        fs::create_dir_all(dir).map_err(|err| CampNetError::Storage(err.to_string()))?;
+
+        #[cfg(target_os = "windows")]
+        {
+            shell_open_directory(dir)
+        }
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             #[cfg(target_os = "macos")]
             let program = "open";
-            #[cfg(target_os = "windows")]
-            let program = "explorer.exe";
             #[cfg(target_os = "linux")]
             let program = "xdg-open";
-
-            let dir = self.directory();
-            let status = fs::create_dir_all(dir)
-                .and_then(|()| std::process::Command::new(program).arg(dir).status())
-                .map_err(|err| CampNetError::Storage(err.to_string()))?;
-            // Explorer also returns 1 when it hands the path to an existing window.
-            if !(status.success() || cfg!(target_os = "windows") && status.code() == Some(1)) {
+            let status = std::process::Command::new(program)
+                .arg(dir)
+                .status()
+                .map_err(|err| CampNetError::Storage(format!("{program}: {err}")))?;
+            if !status.success() {
                 return Err(CampNetError::Storage(format!("{program}: {status}")));
             }
             Ok(())
@@ -153,25 +147,11 @@ impl SettingsStore {
 
     /// Atomically persists `settings` to disk.
     pub fn save(&self, settings: &AppSettings) -> Result<(), CampNetError> {
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|err| {
-                CampNetError::Storage(format!(
-                    "failed creating directory {}: {err}",
-                    parent.display()
-                ))
-            })?;
-        }
         let json = serde_json::to_string_pretty(settings)
             .map_err(|err| CampNetError::Storage(format!("failed serializing settings: {err}")))?;
-        let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, json.as_bytes()).map_err(|err| {
-            CampNetError::Storage(format!("failed writing temp file {}: {err}", tmp.display()))
-        })?;
-        std::fs::rename(&tmp, &self.path).map_err(|err| {
+        crate::atomic::write(&self.path, json.as_bytes()).map_err(|err| {
             CampNetError::Storage(format!(
-                "failed replacing settings file {}: {err}",
+                "failed saving settings file {}: {err}",
                 self.path.display()
             ))
         })
@@ -236,6 +216,55 @@ impl SettingsStore {
         let settings = Self::parse_legacy_json(raw_legacy_json, Some(current), provider_id)?;
         self.save(&settings)?;
         Ok(settings)
+    }
+}
+
+/// Opens `dir` in File Explorer through the Windows shell.
+///
+/// Launching `explorer.exe` as a child process with `CreateProcess` is not
+/// the same thing: the new process can fail to initialize its DLLs with
+/// `0xc0000142` and pop up an error dialog. `ShellExecuteW` hands the folder
+/// to the running shell instead, which opens it in the existing Explorer.
+#[cfg(target_os = "windows")]
+fn shell_open_directory(dir: &Path) -> Result<(), CampNetError> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::{
+        System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
+        UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
+    };
+
+    let operation: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
+    let path: Vec<u16> = dir
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: both strings are NUL-terminated and outlive the call; the
+    // optional window and parameter pointers are null. The shell's handlers
+    // ask for a single-threaded COM apartment, initialized and released here.
+    unsafe {
+        let initialized = CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32) >= 0;
+        let result = ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            path.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        );
+        if initialized {
+            CoUninitialize();
+        }
+        // ShellExecuteW returns a value greater than 32 on success.
+        if result as isize > 32 {
+            Ok(())
+        } else {
+            Err(CampNetError::Storage(format!(
+                "ShellExecuteW could not open {} (code {})",
+                dir.display(),
+                result as isize
+            )))
+        }
     }
 }
 

@@ -139,7 +139,7 @@
 | 状态变化 | 动效工具 | Motion Token / 参数 | 减弱动态效果 |
 | :--- | :--- | :--- | :--- |
 | 主题色 / 浅深色实时预览切换 | NSH 原生主题重绘 | `instant` (`120ms`) 色彩原生过渡 | 即时切换 |
-| 窗口半透明材质切换 | NSH `<Window transparent backdrop>` | 即时原生材质切换（macOS `sidebar` / Windows `window`） | 无动效 |
+| 窗口半透明材质切换 | NSH `<Window backdrop>`（仅 macOS 额外 `transparent`） | 即时原生材质切换（macOS `sidebar` / Windows `window`）；Windows 不用 `transparent`，保留系统窗口边框、DWM 阴影与原生最小化/最大化/关闭按钮 | 无动效 |
 | 选择、清除壁纸与调整不透明度 | Image 与语义表面同步重绘 | 即时更新，保持与系统材质开关独立 | 无动效 |
 | 打开配置文件夹 | 系统文件管理器 | 系统窗口切换，失败沿用全局 Toast | 应用内无动效 |
 | 检查更新的进度与结果 | Button 忙碌状态、行内状态、Toast | 进度文字即时刷新，新版本通知沿用全局 Toast | 状态即时显示 |
