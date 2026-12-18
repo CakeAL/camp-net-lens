@@ -211,7 +211,7 @@ fn native(registry: &mut Registry) {
 | **主导航形态** | 可折叠左侧边栏（64pt / 216pt）+ 快捷键 `⌘1~⌘5`、`⌘R` | 可折叠左侧边栏 + 快捷键 `Ctrl+1~5`、`F5` | 底部 5-Tab 导航栏 + 边缘右滑返回 `NavStack` | 底部 5-Tab 导航栏 + 系统返回键 / 预测性返回 `BackHandler` |
 | **浮层与弹窗** | 锚定 Triggers 的 `Menu` / `Popover`、居中 `Dialog` / `AlertDialog` | 同 macOS | 底部 `Sheet`、系统原生 `AlertDialog` / Action Sheet | 底部 `Sheet`、Material `AlertDialog` |
 | **触控与指针密度** | 紧凑桌面密度（按钮 28–32pt、行高 32pt）、`hover:` 态、Tooltip | 同 macOS | 最小触控目标 `44×44pt`、无悬停依赖、适配 `safe-area-inset-*` | 最小触控目标 `48×48dp`、`android={{ ripple }}`、键盘避让 |
-| **本机 MAC 获取** | `if-addrs` + `mac_address` 正常读取（如 `en0`） | `if-addrs` + `mac_address` 正常读取（如 `WLAN`） | 系统沙箱禁止获取真实 MAC -> 优雅降级为手动选定“标记为本机” | Android 10+ 限制非系统应用读 MAC -> 同左优雅降级 |
+| **本机 MAC 获取** | `if-addrs` + `mac_address` 正常读取（如 `en0`） | `if-addrs` + `mac_address` 正常读取（如 `WLAN`） | 系统沙箱禁止获取真实 MAC -> 优雅降级为手动选定“标记为本机” | Android 6+ `WifiInfo` 返回占位值，Android 10+ 默认按 SSID 随机化 MAC -> 同左优雅降级 |
 | **一键切换账号** | 全自动（比对本机 MAC 解绑后重登） | 全自动（比对本机 MAC 解绑后重登） | 支持“手动指定本机已绑 MAC”后一键解绑并重登 | 同 iOS |
 | **测速与 OAuth WebView** | NSH 内置 `WebView` 子页/窗口或外部浏览器 | 同 macOS | NSH `WebView` 模态页 + `onNavigation` 拦截微软回调 | 同 iOS |
 | **应用更新** | `nsh/updater` 检查、下载、安装并重启 | `nsh/updater` 检查、下载、安装并重启 | `nsh/updater` 检查后 `openUrl` 跳转下载/TestFlight/商店 | `nsh/updater` 检查后 `openUrl` 跳转 GitHub Release APK |
@@ -219,6 +219,12 @@ fn native(registry: &mut Registry) {
 | **本地凭据存储** | Keychain（推荐）+ 兼容读取旧 `config.json` | Windows Credential Manager + 兼容配置 | iOS Keychain | Android Keystore / Encrypted Storage |
 
 > **Capabilities 沙箱声明 (`nsh.json`)**：必须显式声明 `network.hosts`（含当前配置的高校域名、`4.ipw.cn`、`6.ipw.cn`、`api.mir6.com`、`login.microsoftonline.com`、`graph.microsoft.com` 等；若支持用户自定义导入新高校配置，则按需申请更宽的 `network` 权限并在 UI 中明确提示）、`webview`、`clipboard`、`picker`、`statusBar`、`openUrl`。
+
+### 6.1 Android 的 MAC 地址与 Portal 认证
+
+- **不能把“读取本机 MAC”当作 Android Portal 认证的前置条件。** Android 6.0 起，`WifiInfo.getMacAddress()` 对普通应用返回 `02:00:00:00:00:00`；Android 10 起系统默认按 Wi-Fi 网络生成随机 MAC（每个 SSID 不同，可选固定随机 MAC），出厂 MAC 只对持有 `LOCAL_MAC_ADDRESS` 等特权权限的系统应用可见。当前 `NetTools.probeLocalMacs()` 在 iOS/Android 返回结构化的 `supported: false`，设备页只把它用于“匹配本机已绑 MAC”的参考提示，不参与任何登录流程。
+- **USTB Portal 流不依赖客户端上报真实 MAC。** `providers/ustb.toml` 的 `wlan_user_mac` 沿用全 0 占位值，认证以重定向参数中的 `wlanuserip` 关联当前设备；即使设备使用按 SSID 随机化的 MAC，也可以完成认证。因此安卓主窗口、菜单栏与桌面小部件都直接复用同一条 `portal_login` 流程，不在认证前探测本机 MAC。
+- **验证方式。** 在 Android API 37 模拟器上实测：`ip addr show wlan0` 展示的是本地管理位（`02:` 开头）的随机地址；`shell` 与 `run-as` 读取 `/sys/class/net/wlan0/address` 都被拒绝。`camp-net-widget` 的回归测试断言 Portal 提交请求只带 `wlan_user_mac=000000000000` 与 `wlan_user_ip`，不出现对 `probeLocalMacs` 的依赖。
 
 ---
 

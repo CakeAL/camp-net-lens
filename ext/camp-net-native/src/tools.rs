@@ -181,7 +181,7 @@ fn probe_local_macs_impl() -> JsLocalMacProbeResult {
     JsLocalMacProbeResult {
         computer_name: String::new(),
         supported: false,
-        reason: "iOS / Android 系统限制应用读取本机网卡硬件 MAC 地址，请在系统 Wi-Fi 设置中查看当前网络的私有/固定 MAC。".to_owned(),
+        reason: "iOS 与 Android 不向普通应用开放本机硬件 MAC（Android 6+ 的 WifiInfo 返回占位值，Android 10+ 默认按 Wi-Fi 网络使用随机 MAC）。请在系统 Wi-Fi 详情页查看当前网络的 MAC；Portal 认证不依赖这里的结果。".to_owned(),
         interfaces: Vec::new(),
     }
 }

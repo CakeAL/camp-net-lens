@@ -208,6 +208,10 @@ query = { mac = "{{input.mac}}", ajaxCsrfToken = "{{vars.csrf_token}}" }
 # ==========================================
 # Portal 校园网 Wi-Fi 认证流（含竞速、IPv6 分支、10 次重试）
 # ==========================================
+# wlan_user_mac uses the original all-zero placeholder: USTB resolves the session by
+# wlan_user_ip and does not need a client-reported hardware MAC. Mobile OSes do not
+# expose the real WiFi MAC anyway (Android 10+ randomizes it per SSID), so this flow
+# must stay independent of the local MAC probe.
 [flows.portal_login]
 retry = { max_attempts = 10, backoff_ms = 200 }
 

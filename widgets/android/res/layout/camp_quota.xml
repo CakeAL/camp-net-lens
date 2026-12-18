@@ -8,5 +8,16 @@
         android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="26sp"
         android:textColor="?android:attr/textColorPrimary" android:maxLines="1" android:textStyle="bold" android:text="—" />
     <TextView android:id="@+id/camp_quota_note" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="?android:attr/textColorSecondary" android:textSize="11sp" android:text="等待更新" />
+        android:textColor="?android:attr/textColorSecondary" android:textSize="11sp" android:maxLines="1"
+        android:ellipsize="end" android:text="等待更新" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="vertical" />
+    <TextView android:id="@+id/camp_quota_auth" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorSecondary" android:textSize="11sp" android:maxLines="1"
+        android:ellipsize="end" android:visibility="gone" />
+    <TextView android:id="@+id/camp_quota_action" android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="4dp" android:gravity="center" android:clickable="true" android:focusable="true"
+        android:background="@drawable/camp_quota_action" android:text="认证校园网 Wi-Fi"
+        android:textColor="?android:attr/textColorPrimary" android:textSize="13sp"
+        android:fontFamily="sans-serif-medium" android:contentDescription="认证校园网 Wi-Fi" />
 </LinearLayout>

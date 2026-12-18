@@ -140,26 +140,47 @@ export async function loginSelfService(
   }
 }
 
+/** Outcome of a campus Wi-Fi Portal authentication attempt, including the native error text. */
+export interface CampusWifiAuthOutcome {
+  /** Native result when the request settled, otherwise `null`. */
+  result: JsPortalLoginResult | null;
+  /** User-facing native error message when the request failed, otherwise `null`. */
+  error: string | null;
+}
+
+/** Runs Portal authentication once and reports its outcome without showing a global toast. */
+export async function authenticateCampusWifi(
+  username: string,
+  password: string,
+): Promise<CampusWifiAuthOutcome> {
+  const s = ensureSession();
+  portalBusySignal.set(true);
+  try {
+    const result = await s.portalLogin(username, password);
+    return { result, error: null };
+  } catch (err) {
+    return { result: null, error: String(err) };
+  } finally {
+    portalBusySignal.set(false);
+  }
+}
+
 export async function loginCampusPortal(
   username: string,
   password: string,
 ): Promise<JsPortalLoginResult | null> {
-  const s = ensureSession();
-  portalBusySignal.set(true);
-  try {
-    const res = await s.portalLogin(username, password);
-    showToast(
-      res.message || (res.success ? "校园网 Wi-Fi 认证成功" : "校园网 Wi-Fi 认证未通过"),
-      res.success ? "success" : "error",
-      res.viaIpv6 ? `IPv6 隧道认证 · 第 ${res.attempts} 次尝试` : `直连认证 · 第 ${res.attempts} 次尝试`,
-    );
-    return res;
-  } catch (err) {
-    showToast("Wi-Fi 认证未通过", "error", String(err));
+  const outcome = await authenticateCampusWifi(username, password);
+  const res = outcome.result;
+  if (!res) {
+    showToast("Wi-Fi 认证未通过", "error", outcome.error ?? undefined);
     return null;
-  } finally {
-    portalBusySignal.set(false);
   }
+  showToast(
+    res.message || (res.success ? "校园网 Wi-Fi 认证成功" : "校园网 Wi-Fi 认证未通过"),
+    res.success ? "success" : "error",
+    res.viaIpv6 ? `IPv6 隧道认证 · 第 ${res.attempts} 次尝试` : `直连认证 · 第 ${res.attempts} 次尝试`,
+  );
+  return res;
 }
 
 export async function refreshDashboard(): Promise<JsDashboardSummary | null> {

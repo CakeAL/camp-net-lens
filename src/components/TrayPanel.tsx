@@ -1,11 +1,12 @@
 import { Scroll, Text, View, effect, platform, signal } from "nsh";
 import { Application, Tray, Window, displays, isAvailable, type TrayClickEvent } from "nsh/desktop";
 import {
-  activeAccount, activeProvider, appSettings, collectElectricityIfDue, dailyUsage, electricLedgerState,
-  ensureSession, formatFlowMb, navigateTo, probeCampusNetwork, refreshDailyUsage, sessionSnapshot,
-  todayLocalIso, updateSettings, usageStatus,
+  activeAccount, activeProvider, appSettings, authenticateCampusWifi, collectElectricityIfDue, dailyUsage,
+  electricLedgerState, ensureSession, formatFlowMb, isPortalBusy, navigateTo, probeCampusNetwork,
+  refreshDailyUsage, sessionSnapshot, todayLocalIso, updateSettings, usageStatus,
 } from "../store";
-import { Button, Card, Switch } from "../ui";
+import { syncTraySession } from "../store/traySession";
+import { Button, Card, Icon, Switch } from "../ui";
 import trayIcon from "../../.nsh/camp-net-tray.png";
 
 const desktop = platform.os === "macos" || platform.os === "windows";
@@ -52,36 +53,59 @@ function value(id: string) {
   }
 }
 
+async function refreshTodayUsageIfHidden() {
+  // The session watcher refreshes today’s usage on foreground dashboard updates.
+  if (!Window.get("main")?.state()?.visible && selected().some(c => c.capability === "onlineLogs")) {
+    await refreshDailyUsage();
+  }
+}
+
 async function refresh() {
   collectElectricityIfDue();
   if (refreshing() || sessionSnapshot().loading) return;
-  const initial = sessionSnapshot();
-  if (!initial.authenticated) {
-    message.set("请在主窗口登录");
-    return;
-  }
   refreshing.set(true);
   try {
-    const local = await probeCampusNetwork();
-    const now = sessionSnapshot();
-    if (!now.authenticated || now.activeUsername !== initial.activeUsername ||
-        now.providerId !== initial.providerId || now.loading) return;
-    const vpn = !local && appSettings().useWebvpnFallback && Boolean(activeProvider()?.capabilities.webvpn);
-    const acc = activeAccount();
-    const s = ensureSession();
-    const canLogin = acc?.username === now.activeUsername && acc.password;
-    const dashboard = vpn !== now.viaWebvpn && canLogin
-      ? await s.login(acc.username, acc.password, vpn)
-      : await s.refreshDashboard();
-    // The session watcher refreshes today’s usage on foreground dashboard updates.
-    if (!Window.get("main")?.state()?.visible && selected().some(c => c.capability === "onlineLogs")) {
-      await refreshDailyUsage();
-    }
-    message.set(dashboard.viaWebvpn ? "WebVPN 隧道" : "校内直连");
-  } catch {
-    message.set("刷新失败，请检查网络或重新登录");
+    const next = await syncTraySession({
+      snapshot: sessionSnapshot,
+      account: () => {
+        const acc = activeAccount();
+        return acc ? { username: acc.username, password: acc.password } : null;
+      },
+      capabilities: () => activeProvider()?.capabilities,
+      useWebvpnFallback: () => appSettings().useWebvpnFallback,
+      probeCampus: probeCampusNetwork,
+      login: (username, password, viaWebvpn) => ensureSession().login(username, password, viaWebvpn),
+      refreshDashboard: () => ensureSession().refreshDashboard(),
+      afterDashboard: refreshTodayUsageIfHidden,
+    });
+    if (next) message.set(next);
   } finally {
     refreshing.set(false);
+  }
+}
+
+async function authenticateWifi() {
+  const acc = activeAccount();
+  if (!acc?.username.trim() || !acc.password) {
+    message.set("请先在主窗口保存账号");
+    return;
+  }
+  if (isPortalBusy()) return;
+  const outcome = await authenticateCampusWifi(acc.username, acc.password);
+  if (!outcome.result?.success) {
+    message.set(outcome.error
+      ? `Wi-Fi 认证失败：${outcome.error}`
+      : "Wi-Fi 认证未通过，请检查网络或账号");
+    return;
+  }
+  const success = outcome.result.message || "校园网 Wi-Fi 认证成功";
+  message.set(success);
+  if (!sessionSnapshot().authenticated) {
+    // Portal authentication succeeded but the self-service session is still missing:
+    // try filling the cards with the same saved account now.
+    await refresh();
+    if (sessionSnapshot().authenticated) message.set("校园网 Wi-Fi 认证成功 · 已自动登录");
+    else message.set(success);
   }
 }
 
@@ -115,13 +139,31 @@ function Panel() {
         </View>
       </Scroll>
       <Text class="text-xs text-muted-foreground">
-        {refreshing() || sessionSnapshot().loading ? "正在更新…" : message()}
+        {refreshing() || sessionSnapshot().loading
+          ? "正在更新…"
+          : isPortalBusy()
+            ? "正在认证校园网 Wi-Fi…"
+            : message()}
       </Text>
       <If when={selected().some(c => c.capability === "onlineLogs") && Boolean(usageStatus())}>
         <Text class="text-xs text-muted-foreground">{usageStatus()}</Text>
       </If>
+      <If when={Boolean(activeProvider()?.capabilities.portalLogin)}>
+        <Button
+          size="sm"
+          variant="primary"
+          label="认证校园网 Wi-Fi"
+          busy={isPortalBusy()}
+          accessibilityHint="使用当前保存的账号完成校园网 Portal 认证"
+          testID="tray-portal-login"
+          class="w-full"
+          onPress={() => void authenticateWifi()}
+        >
+          <Icon name="wifi" size={14} tone="primary-foreground" />
+        </Button>
+      </If>
       <View class="flex-row items-center justify-between gap-2">
-        <Button size="sm" label="打开主窗口" onPress={() => showMain()} />
+        <Button size="sm" variant="outline" label="打开主窗口" onPress={() => showMain()} />
         <Button size="sm" variant="ghost" label="退出应用" onPress={() => Application.quit()} />
       </View>
     </View>
@@ -132,7 +174,7 @@ function toggle({ bounds }: TrayClickEvent) {
   const existing = Window.get(popupId);
   if (existing) { existing.close(); return; }
   const width = 360;
-  const height = 168 + Math.max(1, Math.ceil(selected().length / 2)) * 86;
+  const height = 220 + Math.max(1, Math.ceil(selected().length / 2)) * 86;
   let position: { x: number; y: number } | "center" = "center";
   if (bounds) {
     const { x, y } = bounds.origin;
