@@ -1,4 +1,4 @@
-import { View, appInfo, effect, mount, platform, untracked } from "nsh";
+import { View, appInfo, effect, mount, platform } from "nsh";
 import { Application, Window, isAvailable as desktopAvailable, type Backdrop } from "nsh/desktop";
 import { watchTray, trayEnabled } from "./src/components/TrayPanel";
 import { DesktopShell } from "./src/components/DesktopShell";
@@ -46,14 +46,12 @@ const windowBackdrop = (): Backdrop =>
   !translucencyEnabled() ? "none" : platform.os === "macos" ? "sidebar" : "window";
 
 export function App() {
-  ensureSession();
-  void bootstrapAppSettings();
   watchTray();
   watchElectricity();
   watchDailyUsage();
   effect(() => {
     if (appInfo().development) return;
-    untracked(() => void checkAppUpdate(true));
+    queueMicrotask(() => void checkAppUpdate(true));
     const timer = setInterval(() => void checkAppUpdate(true), 60 * 60 * 1000);
     return () => clearInterval(timer);
   });
@@ -73,6 +71,11 @@ export function App() {
     </View>
   );
 }
+
+// Bootstrap once per loaded bundle, outside the component's reactive run. Session snapshots and
+// settings mirror signals are written here before the first paint and after async loads.
+ensureSession();
+void bootstrapAppSettings();
 
 if (desktopAvailable) {
   Application.setQuitMode("lastWindowClosed");

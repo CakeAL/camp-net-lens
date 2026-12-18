@@ -1,4 +1,4 @@
-import { effect, lifecycle, network, signal, untracked, wakeCount } from "nsh";
+import { effect, lifecycle, network, signal, wakeCount } from "nsh";
 import type { JsOnlineLogPage } from "camp-net-native";
 import { todayLocalIso } from "./analyticsStore";
 import { activeProvider, ensureSession, registerLogoutHook, sessionSnapshot } from "./sessionStore";
@@ -71,7 +71,7 @@ export function watchDailyUsage() {
     // An active dashboard refresh publishes twice. Wait for the final snapshot.
     if (sessionSnapshot().loading) return;
     const read = () => { void refreshDailyUsage(); };
-    if (lifecycle() === "active") untracked(read);
+    if (lifecycle() === "active") queueMicrotask(read);
     const timer = setInterval(read, 15 * 60 * 1000);
     return () => clearInterval(timer);
   });

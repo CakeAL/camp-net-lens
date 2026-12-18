@@ -1,4 +1,4 @@
-import { List, Scroll, Text, View, effect, platform, signal } from "nsh";
+import { List, Scroll, Text, View, effect, linkedSignal, platform, signal } from "nsh";
 import { AuthRequiredBanner } from "../components/AuthRequiredBanner";
 import { TrafficSummaryTable } from "../components/TrafficSummaryTable";
 import {
@@ -139,25 +139,20 @@ export function AnalyticsPage() {
   const singleDate = signal(todayLocalIso());
   const dateRange = signal<[string, string]>([daysAgoLocalIso(6), todayLocalIso()]);
   const selectedYear = signal(String(currentYear));
-  const ammeterInput = signal(appSettings().ammeterNumber);
+  const ammeterInput = linkedSignal(() => appSettings().ammeterNumber);
 
-  const lastMonthlyKey = signal("");
-  const lastLogsKey = signal("");
-  const lastBillKey = signal("");
-
-  effect(() => {
-    const ammeter = appSettings().ammeterNumber;
-    if (ammeter && !ammeterInput()) {
-      ammeterInput.set(ammeter);
-    }
-  });
+  // Guards for the load effect below are plain locals: they are not rendered and writing them in
+  // an effect would make NSH 0.10's reactive graph warn and re-run.
+  let lastMonthlyKey = "";
+  let lastLogsKey = "";
+  let lastBillKey = "";
 
   effect(() => {
     const route = activeRoute();
     if (route !== "analytics") {
-      lastMonthlyKey.set("");
-      lastLogsKey.set("");
-      lastBillKey.set("");
+      lastMonthlyKey = "";
+      lastLogsKey = "";
+      lastBillKey = "";
       return;
     }
     const tab = activeTab();
@@ -169,24 +164,24 @@ export function AnalyticsPage() {
       : `${singleDate()}..${singleDate()}`;
     const yr = selectedYear();
     if (!isAuthed) {
-      lastMonthlyKey.set("");
-      lastLogsKey.set("");
-      lastBillKey.set("");
+      lastMonthlyKey = "";
+      lastLogsKey = "";
+      lastBillKey = "";
       return;
     }
 
-    if (tab === "monthly" && lastMonthlyKey() !== mKey) {
-      lastMonthlyKey.set(mKey);
-      void loadMonthlyLogs(ym.year, ym.month);
-    } else if (tab === "logs" && lastLogsKey() !== lKey) {
-      lastLogsKey.set(lKey);
+    if (tab === "monthly" && lastMonthlyKey !== mKey) {
+      lastMonthlyKey = mKey;
+      queueMicrotask(() => void loadMonthlyLogs(ym.year, ym.month));
+    } else if (tab === "logs" && lastLogsKey !== lKey) {
+      lastLogsKey = lKey;
       const [s, e] = lKey.split("..");
       if (s && e) {
-        void loadOnlineLogs(s, e);
+        queueMicrotask(() => void loadOnlineLogs(s, e));
       }
-    } else if (tab === "bill" && lastBillKey() !== yr) {
-      lastBillKey.set(yr);
-      void loadYearlyBill(Number(yr));
+    } else if (tab === "bill" && lastBillKey !== yr) {
+      lastBillKey = yr;
+      queueMicrotask(() => void loadYearlyBill(Number(yr)));
     }
   });
 
@@ -238,7 +233,7 @@ export function AnalyticsPage() {
     usageDetailOpen.set(false);
     rangeMode.set(false);
     singleDate.set(bucket.dateIso);
-    lastLogsKey.set(`${bucket.dateIso}..${bucket.dateIso}`);
+    lastLogsKey = `${bucket.dateIso}..${bucket.dateIso}`;
     activeTab.set("logs");
     if (authed()) void loadOnlineLogs(bucket.dateIso, bucket.dateIso);
   };
@@ -288,11 +283,11 @@ export function AnalyticsPage() {
     }
     if (rangeMode()) {
       const [s, e] = dateRange();
-      lastLogsKey.set(`${s}..${e}`);
+      lastLogsKey = `${s}..${e}`;
       void loadOnlineLogs(s, e);
     } else {
       const d = singleDate();
-      lastLogsKey.set(`${d}..${d}`);
+      lastLogsKey = `${d}..${d}`;
       void loadOnlineLogs(d, d);
     }
   };
@@ -332,9 +327,9 @@ export function AnalyticsPage() {
           value={activeTab()}
           onChange={(v) => {
             if (v !== activeTab()) {
-              if (v === "monthly") lastMonthlyKey.set("");
-              if (v === "logs") lastLogsKey.set("");
-              if (v === "bill") lastBillKey.set("");
+              if (v === "monthly") lastMonthlyKey = "";
+              if (v === "logs") lastLogsKey = "";
+              if (v === "bill") lastBillKey = "";
               activeTab.set(v);
             }
           }}

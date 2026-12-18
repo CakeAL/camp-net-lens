@@ -45,16 +45,23 @@ export function ensureSession(providerId?: string, dataDir?: string): CampusSess
     sessionInstance = new CampusSession(providerId ?? null, dataDir ?? null);
     const initial = sessionInstance.getSnapshot();
     snapshotSignal.set(initial);
-    if (!initial.authenticated) {
-      runLogoutHooks();
-    }
     activeProviderSignal.set(sessionInstance.activeProviderSummary());
+    // `onStateChange` immediately posts the snapshot we just read; skip that duplicate so session
+    // creation does not re-write the mirrors (and clear caches) from inside the root render.
+    let skipInitialNotification = true;
     unlistenState = sessionInstance.onStateChange((snap) => {
+      if (skipInitialNotification) {
+        skipInitialNotification = false;
+        return;
+      }
       snapshotSignal.set(snap);
       if (!snap.authenticated && !snap.loading) {
         runLogoutHooks();
       }
     });
+    if (!initial.authenticated) {
+      queueMicrotask(runLogoutHooks);
+    }
   }
   return sessionInstance;
 }

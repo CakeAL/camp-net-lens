@@ -2,7 +2,7 @@
 
 use aes::Aes128;
 use camp_net_core::{CampNetError, WebVpnConfig, WebVpnEngine};
-use cfb_mode::cipher::{AsyncStreamCipher, KeyIvInit};
+use cfb_mode::cipher::KeyIvInit;
 use cfb_mode::{Decryptor, Encryptor};
 use url::Url;
 

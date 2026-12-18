@@ -44,9 +44,16 @@ export function LoginCard(props: LoginCardProps) {
   effect(() => {
     const acc = activeAccount();
     if (acc && !userTouchedFields() && !username() && !password()) {
-      username.set(acc.username);
-      password.set(acc.password);
-      label.set(acc.label);
+      const nextUsername = acc.username;
+      const nextPassword = acc.password;
+      const nextLabel = acc.label;
+      queueMicrotask(() => {
+        if (!userTouchedFields() && !username() && !password()) {
+          username.set(nextUsername);
+          password.set(nextPassword);
+          label.set(nextLabel);
+        }
+      });
     }
   });
 
@@ -54,7 +61,15 @@ export function LoginCard(props: LoginCardProps) {
     const reachable = campusReachable();
     const supportsWebvpn = Boolean(caps()?.webvpn);
     if (!userTouchedWebvpn() && reachable !== null) {
-      viaWebvpn.set(!reachable && supportsWebvpn);
+      const next = !reachable && supportsWebvpn;
+      if (next !== viaWebvpn()) {
+        queueMicrotask(() => {
+          const current = campusReachable();
+          if (userTouchedWebvpn() || current === null) return;
+          const desired = !current && Boolean(caps()?.webvpn);
+          if (desired !== viaWebvpn()) viaWebvpn.set(desired);
+        });
+      }
     }
   });
 

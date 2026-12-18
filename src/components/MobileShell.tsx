@@ -1,4 +1,4 @@
-import { View, effect, keyboardFrame, platform, reduceMotion, safeArea, signal, untracked, type JSX } from "nsh";
+import { View, effect, keyboardFrame, platform, reduceMotion, safeArea, signal, type JSX } from "nsh";
 import { BackHandler, TabBar, isAvailable as mobileAvailable } from "nsh/mobile";
 import {
   PRIMARY_NAV_ITEMS,
@@ -26,10 +26,14 @@ export function MobileShell(props: ShellProps) {
 
   effect(() => {
     const route = activeRoute();
-    untracked(() => nav.setRoutes(
-      route === "gallery" ? ["settings", route] :
-      route === "about" ? ["overview", route] : [route],
-    ));
+    const routes: AppRoute[] = route === "gallery" ? ["settings", route] : route === "about" ? ["overview", route] : [route];
+    // NavStack owns reactive state; sync it outside the effect run (NSH 0.10 warns on writes inside effects).
+    queueMicrotask(() => {
+      if (activeRoute() !== route) return;
+      const current = nav.routes();
+      if (current.length === routes.length && current.every((item, index) => item === routes[index])) return;
+      nav.setRoutes(routes);
+    });
   });
 
   if (mobileAvailable) {

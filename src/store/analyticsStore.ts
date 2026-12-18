@@ -405,13 +405,22 @@ export function watchElectricity(): void {
     const provider = activeProvider();
     const meter = appSettings().ammeterNumber.trim();
     if (!provider?.capabilities.ammeter || !meter) {
-      electricLedgerSignal.set(null);
+      if (untracked(() => electricLedgerSignal() !== null)) {
+        queueMicrotask(() => {
+          if (!activeProvider()?.capabilities.ammeter || appSettings().ammeterNumber.trim() !== meter) {
+            electricLedgerSignal.set(null);
+          }
+        });
+      }
       return;
     }
+    if (untracked(() => electricLedgerSignal()?.ammeterNumber) !== meter) {
+      queueMicrotask(() => {
+        const ledger = electricLedgerSignal();
+        if (ledger !== null && ledger.ammeterNumber !== meter) electricLedgerSignal.set(null);
+      });
+    }
     let stale = false;
-    untracked(() => {
-      if (electricLedgerSignal()?.ammeterNumber !== meter) electricLedgerSignal.set(null);
-    });
     void SyncTools.loadElectricLedger(meter, provider.id, null).then(ledger => {
       if (!stale) {
         electricLedgerSignal.set(ledger);
@@ -422,7 +431,9 @@ export function watchElectricity(): void {
   });
   effect(() => {
     wakeCount();
-    if (network().online && lifecycle() === "active") untracked(collectElectricityIfDue);
+    if (network().online && lifecycle() === "active") {
+      queueMicrotask(collectElectricityIfDue);
+    }
     const timer = setInterval(collectElectricityIfDue, 15 * 60 * 1000);
     return () => clearInterval(timer);
   });

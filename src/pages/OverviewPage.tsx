@@ -57,9 +57,12 @@ export function OverviewPage() {
 
   effect(() => {
     if (activeRoute() === "overview") {
-      untracked(() => {
-        if (snap().authenticated && !snap().loading) void refreshDashboard();
-      });
+      const shouldRefresh = untracked(() => snap().authenticated && !snap().loading);
+      if (shouldRefresh) {
+        queueMicrotask(() => {
+          if (activeRoute() === "overview") void refreshDashboard();
+        });
+      }
     }
   });
 

@@ -47,30 +47,32 @@ export function DevicesPage() {
   const guideMacOpen = signal(platform.os === "macos" || platform.os === "ios");
   const guideAndroidOpen = signal(platform.os === "android");
   const guideWindowsOpen = signal(platform.os === "windows");
-  const loadedForAuth = signal(false);
+  let loadedForAuth = false;
 
   const caps = () => activeProvider()?.capabilities;
   const authed = () => sessionSnapshot().authenticated;
 
   effect(() => {
     if (activeRoute() === "devices") {
-      void probeLocalNetworkMacs();
+      queueMicrotask(() => {
+        if (activeRoute() === "devices") void probeLocalNetworkMacs();
+      });
     }
   });
 
   effect(() => {
     if (activeRoute() !== "devices") {
-      loadedForAuth.set(false);
+      loadedForAuth = false;
       return;
     }
     const isAuthed = authed();
-    if (isAuthed && !loadedForAuth()) {
-      loadedForAuth.set(true);
+    if (isAuthed && !loadedForAuth) {
+      loadedForAuth = true;
       if (caps()?.macManagement) {
-        void loadBoundMacs();
+        queueMicrotask(() => void loadBoundMacs());
       }
     } else if (!isAuthed) {
-      loadedForAuth.set(false);
+      loadedForAuth = false;
     }
   });
 

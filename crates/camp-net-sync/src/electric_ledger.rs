@@ -36,7 +36,7 @@ impl ElectricLedgerStore {
     pub fn for_meter(dir: &Path, provider: &str, meter: &str) -> Result<Self, CampNetError> {
         use sha2::{Digest, Sha256};
         let key = Sha256::digest(format!("{provider}\0{meter}"));
-        let path = dir.join(format!("electric-{key:x}.json"));
+        let path = dir.join(format!("electric-{}.json", hex::encode(key)));
         let legacy = dir.join("electric_ledger.json");
         if !path.exists() && legacy.exists() {
             std::fs::rename(legacy, &path).map_err(|e| CampNetError::Storage(e.to_string()))?;

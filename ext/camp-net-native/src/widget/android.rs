@@ -1,7 +1,7 @@
 //! The NSH host publishes settings. JobService may start a fresh VM without a view.
 use camp_net_core::AppSettings;
 use jni::{
-    JNIEnv, JavaVM,
+    Env, EnvUnowned, JavaVM, jni_sig, jni_str,
     objects::{JClass, JObject, JString, JValue},
 };
 use std::path::Path;
@@ -9,103 +9,122 @@ use std::path::Path;
 pub(super) fn publish(dir: &Path, settings: &AppSettings) {
     let context = ndk_context::android_context();
     // NSH keeps both the VM and the global application context alive for the whole process.
-    let Ok(vm) = (unsafe { JavaVM::from_raw(context.vm().cast()) }) else {
-        return;
-    };
-    let Ok(mut env) = vm.attach_current_thread() else {
-        return;
-    };
-    let ctx = unsafe { JObject::from_raw(context.context().cast()) };
-    let result: jni::errors::Result<()> = env.with_local_frame(16, |env| {
-        let root = env
-            .call_method(&ctx, "getNoBackupFilesDir", "()Ljava/io/File;", &[])?
-            .l()?;
-        let path = JString::from(
-            env.call_method(root, "getAbsolutePath", "()Ljava/lang/String;", &[])?
-                .l()?,
-        );
-        let path: String = env.get_string(&path)?.into();
-        if camp_net_widget::publish(&Path::new(&path).join("camp-quota"), dir, settings)
-            .unwrap_or(false)
-        {
-            let loader = env
-                .call_method(&ctx, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
-                .l()?;
-            let name = env.new_string("com.cakeal.campnetlens.widget.QuotaWidget")?;
-            let class = env
+    let vm = unsafe { JavaVM::from_raw(context.vm().cast()) };
+    let raw_ctx = context.context();
+    let result: jni::errors::Result<()> = vm.attach_current_thread(|env| {
+        let ctx = unsafe { JObject::from_raw(env, raw_ctx.cast()) };
+        let result: jni::errors::Result<()> = env.with_local_frame(16, |env| {
+            let root = env
                 .call_method(
-                    loader,
-                    "loadClass",
-                    "(Ljava/lang/String;)Ljava/lang/Class;",
-                    &[JValue::Object(&name)],
+                    &ctx,
+                    jni_str!("getNoBackupFilesDir"),
+                    jni_sig!("()Ljava/io/File;"),
+                    &[],
                 )?
                 .l()?;
-            env.call_static_method(
-                JClass::from(class),
-                "changed",
-                "(Landroid/content/Context;)V",
-                &[JValue::Object(&ctx)],
-            )?;
+            let path_obj = env
+                .call_method(
+                    root,
+                    jni_str!("getAbsolutePath"),
+                    jni_sig!("()Ljava/lang/String;"),
+                    &[],
+                )?
+                .l()?;
+            let path: JString = env.cast_local::<JString>(path_obj)?;
+            let path = path.try_to_string(env)?;
+            if camp_net_widget::publish(&Path::new(&path).join("camp-quota"), dir, settings)
+                .unwrap_or(false)
+            {
+                let loader = env
+                    .call_method(
+                        &ctx,
+                        jni_str!("getClassLoader"),
+                        jni_sig!("()Ljava/lang/ClassLoader;"),
+                        &[],
+                    )?
+                    .l()?;
+                let name = env.new_string("com.cakeal.campnetlens.widget.QuotaWidget")?;
+                let class_obj = env
+                    .call_method(
+                        loader,
+                        jni_str!("loadClass"),
+                        jni_sig!("(Ljava/lang/String;)Ljava/lang/Class;"),
+                        &[JValue::Object(&name)],
+                    )?
+                    .l()?;
+                let class: JClass = env.cast_local::<JClass>(class_obj)?;
+                env.call_static_method(
+                    class,
+                    jni_str!("changed"),
+                    jni_sig!("(Landroid/content/Context;)V"),
+                    &[JValue::Object(&ctx)],
+                )?;
+            }
+            Ok(())
+        });
+        if result.is_err() {
+            env.exception_clear();
         }
-        Ok(())
+        result
     });
     if result.is_err() {
-        let _ = env.exception_clear();
+        let _ = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            env.exception_clear();
+            Ok(())
+        });
     }
 }
 
-fn jni_path(env: &mut JNIEnv<'_>, path: &JString<'_>) -> Option<String> {
-    env.get_string(path).ok().map(Into::into)
+fn jni_path(env: &Env<'_>, path: &JString<'_>) -> Option<String> {
+    path.try_to_string(env).ok()
 }
 
 /// Initializes the Android TLS verifier using the app's `Context` reference.
-///
-/// The verifier uses jni 0.22. Borrow the same attached thread and local
-/// reference for this JNI frame, as in the NSH Android host.
-fn init_android_tls(env: &mut JNIEnv<'_>, ctx: &JObject<'_>) -> bool {
-    let mut raw = unsafe { jni_verifier::EnvUnowned::from_raw(env.get_raw().cast()) };
-    let result = raw
-        .with_env(|env| {
-            let context =
-                unsafe { jni_verifier::objects::JObject::from_raw(env, ctx.as_raw().cast()) };
-            rustls_platform_verifier::android::init_with_env(env, context)
-        })
-        .into_outcome();
-    matches!(result, jni_verifier::Outcome::Ok(()))
+fn init_android_tls(env: &mut Env<'_>, ctx: &JObject<'_>) -> bool {
+    let context = unsafe { JObject::from_raw(env, ctx.as_raw().cast()) };
+    rustls_platform_verifier::android::init_with_env(env, context).is_ok()
 }
 
 /// Fetches a snapshot on the JobService worker, including cold starts.
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_cakeal_campnetlens_widget_QuotaWidget_refresh(
-    mut env: JNIEnv<'_>,
-    _: JClass<'_>,
-    ctx: JObject<'_>,
-    path: JString<'_>,
+extern "system" fn Java_com_cakeal_campnetlens_widget_QuotaWidget_refresh<'local>(
+    mut env: EnvUnowned<'local>,
+    _: JClass<'local>,
+    ctx: JObject<'local>,
+    path: JString<'local>,
 ) {
-    let Some(path) = jni_path(&mut env, &path) else {
-        return;
-    };
-    if init_android_tls(&mut env, &ctx) {
-        camp_net_widget::refresh(Path::new(&path));
-    } else {
-        let _ = env.exception_clear();
-    }
+    let outcome = env.with_env(|env| -> jni::errors::Result<()> {
+        let Some(path) = jni_path(env, &path) else {
+            return Ok(());
+        };
+        if init_android_tls(env, &ctx) {
+            camp_net_widget::refresh(Path::new(&path));
+        } else {
+            env.exception_clear();
+        }
+        Ok(())
+    });
+    let _ = outcome.into_outcome();
 }
 
 /// Authenticates the campus Wi-Fi Portal on the widget worker, including cold starts.
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_cakeal_campnetlens_widget_QuotaWidget_portal(
-    mut env: JNIEnv<'_>,
-    _: JClass<'_>,
-    ctx: JObject<'_>,
-    path: JString<'_>,
+extern "system" fn Java_com_cakeal_campnetlens_widget_QuotaWidget_portal<'local>(
+    mut env: EnvUnowned<'local>,
+    _: JClass<'local>,
+    ctx: JObject<'local>,
+    path: JString<'local>,
 ) {
-    let Some(path) = jni_path(&mut env, &path) else {
-        return;
-    };
-    if init_android_tls(&mut env, &ctx) {
-        camp_net_widget::portal_login(Path::new(&path));
-    } else {
-        let _ = env.exception_clear();
-    }
+    let outcome = env.with_env(|env| -> jni::errors::Result<()> {
+        let Some(path) = jni_path(env, &path) else {
+            return Ok(());
+        };
+        if init_android_tls(env, &ctx) {
+            camp_net_widget::portal_login(Path::new(&path));
+        } else {
+            env.exception_clear();
+        }
+        Ok(())
+    });
+    let _ = outcome.into_outcome();
 }
