@@ -52,6 +52,8 @@ export function App() {
   effect(() => {
     if (appInfo().development) return;
     queueMicrotask(() => void checkAppUpdate(true));
+    // The persisted one-day throttle (`SettingsStore::record_update_check`) keeps this to one
+    // actual check per day; the hourly tick just catches the due moment promptly.
     const timer = setInterval(() => void checkAppUpdate(true), 60 * 60 * 1000);
     return () => clearInterval(timer);
   });

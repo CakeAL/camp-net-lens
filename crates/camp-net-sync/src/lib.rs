@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn automatic_update_checks_are_due_weekly_across_restarts() {
+    fn automatic_update_checks_are_due_daily_across_restarts() {
         use std::time::{Duration, SystemTime};
         let dir = temp_dir("update");
         let path = dir.join("settings.json");
@@ -84,9 +84,13 @@ mod tests {
         let reopened = SettingsStore::new(&path);
         assert!(!reopened.record_update_check(false).unwrap());
         assert!(reopened.record_update_check(true).unwrap());
-        std::fs::File::open(dir.join("last-update-check"))
-            .unwrap()
-            .set_modified(SystemTime::now() - Duration::from_secs(7 * 24 * 60 * 60))
+        let stamp = std::fs::File::open(dir.join("last-update-check")).unwrap();
+        stamp
+            .set_modified(SystemTime::now() - Duration::from_secs(23 * 60 * 60))
+            .unwrap();
+        assert!(!reopened.record_update_check(false).unwrap());
+        stamp
+            .set_modified(SystemTime::now() - Duration::from_secs(24 * 60 * 60))
             .unwrap();
         assert!(reopened.record_update_check(false).unwrap());
         let _ = std::fs::remove_dir_all(dir);

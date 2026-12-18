@@ -82,7 +82,7 @@ impl SettingsStore {
         }
     }
 
-    /// Records an update check if seven days have passed, or if requested manually.
+    /// Records an update check if one day has passed, or if requested manually.
     pub fn record_update_check(&self, manual: bool) -> Result<bool, CampNetError> {
         let path = self.directory().join("last-update-check");
         if !manual {
@@ -90,7 +90,7 @@ impl SettingsStore {
                 Ok(last)
                     if SystemTime::now()
                         .duration_since(last)
-                        .is_ok_and(|age| age < Duration::from_secs(7 * 24 * 60 * 60)) =>
+                        .is_ok_and(|age| age < Duration::from_secs(24 * 60 * 60)) =>
                 {
                     return Ok(false);
                 }

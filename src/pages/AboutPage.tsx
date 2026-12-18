@@ -62,7 +62,7 @@ export function AboutPage() {
             >
               <Icon name="refresh-cw" size={14} tone="foreground" />
             </Button>
-            <Text class="text-xs text-muted-foreground">默认每 7 天自动检查更新。</Text>
+            <Text class="text-xs text-muted-foreground">默认每天自动检查 1 次更新。</Text>
 
             <If when={Boolean(updaterStatusText())}>
               <View class="flex-row flex-wrap items-center justify-between gap-2 px-1">
