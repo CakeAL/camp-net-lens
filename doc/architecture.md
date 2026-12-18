@@ -207,7 +207,7 @@ fn native(registry: &mut Registry) {
 
 | 能力模块 | macOS (`macos`) | Windows (`windows`) | iOS (`ios`) | Android (`android`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **窗口与标题栏** | 隐藏系统标题栏，自绘主题标题栏，左侧通过 `titleBar()` 为红绿灯留空 | 隐藏系统标题栏，自绘主题标题栏，右侧通过 `titleBar()` 为控制按钮留空 | 系统原生 `NavPage` 导航栏 + `statusBar` 自适应 | 系统原生 `NavPage` 顶部栏 + Material 状态栏适配 |
+| **窗口与标题栏** | 隐藏系统标题栏，自绘主题标题栏，左侧通过 `titleBar()` 为红绿灯留空；`transparent` + `sidebar` 毛玻璃 | 隐藏系统标题栏，自绘主题标题栏，右侧通过 `titleBar()` 为控制按钮留空；仅用 `backdrop: "window"`（Mica），**不设 `transparent`**，以保留 DWM 窗口阴影、圆角与原生最小化/最大化/关闭按钮 | 系统原生 `NavPage` 导航栏 + `statusBar` 自适应 | 系统原生 `NavPage` 顶部栏 + Material 状态栏适配 |
 | **主导航形态** | 可折叠左侧边栏（64pt / 216pt）+ 快捷键 `⌘1~⌘5`、`⌘R` | 可折叠左侧边栏 + 快捷键 `Ctrl+1~5`、`F5` | 底部 5-Tab 导航栏 + 边缘右滑返回 `NavStack` | 底部 5-Tab 导航栏 + 系统返回键 / 预测性返回 `BackHandler` |
 | **浮层与弹窗** | 锚定 Triggers 的 `Menu` / `Popover`、居中 `Dialog` / `AlertDialog` | 同 macOS | 底部 `Sheet`、系统原生 `AlertDialog` / Action Sheet | 底部 `Sheet`、Material `AlertDialog` |
 | **触控与指针密度** | 紧凑桌面密度（按钮 28–32pt、行高 32pt）、`hover:` 态、Tooltip | 同 macOS | 最小触控目标 `44×44pt`、无悬停依赖、适配 `safe-area-inset-*` | 最小触控目标 `48×48dp`、`android={{ ripple }}`、键盘避让 |

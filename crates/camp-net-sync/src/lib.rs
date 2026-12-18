@@ -1,5 +1,6 @@
 //! Local settings persistence, legacy migration, electric ledger, and OneDrive PKCE sync.
 
+mod atomic;
 pub mod electric_ledger;
 pub mod onedrive;
 pub mod settings_store;
@@ -84,7 +85,11 @@ mod tests {
         let reopened = SettingsStore::new(&path);
         assert!(!reopened.record_update_check(false).unwrap());
         assert!(reopened.record_update_check(true).unwrap());
-        let stamp = std::fs::File::open(dir.join("last-update-check")).unwrap();
+        // Windows needs write access to change a file's modification time.
+        let stamp = std::fs::OpenOptions::new()
+            .write(true)
+            .open(dir.join("last-update-check"))
+            .unwrap();
         stamp
             .set_modified(SystemTime::now() - Duration::from_secs(23 * 60 * 60))
             .unwrap();

@@ -5,6 +5,7 @@ import {
   formatLocalDateTime,
   normalizeDateText,
 } from "./src/store";
+import { desktopWindowChrome } from "./src/theme/windowChrome";
 
 describe("App shell & reactive stores", () => {
   test("formats timestamps and date strings in YYYY-MM-DD format", () => {
@@ -45,6 +46,39 @@ describe("App shell & reactive stores", () => {
       ],
     });
     expect(matrix.length).toBe(63);
+  });
+
+  test("keeps the Windows frame, shadow and caption buttons while using Mica", () => {
+    // A transparent window on Windows is borderless: no DWM shadow and no
+    // caption buttons. The backdrop works on a framed window instead.
+    expect(desktopWindowChrome("windows", true)).toEqual({
+      transparent: false,
+      backdrop: "window",
+    });
+    expect(desktopWindowChrome("windows", false)).toEqual({
+      transparent: false,
+      backdrop: "none",
+    });
+    // macOS vibrancy still needs its transparent window.
+    expect(desktopWindowChrome("macos", true)).toEqual({
+      transparent: true,
+      backdrop: "sidebar",
+    });
+    expect(desktopWindowChrome("macos", false)).toEqual({
+      transparent: false,
+      backdrop: "none",
+    });
+    expect(desktopWindowChrome("linux", true)).toEqual({
+      transparent: false,
+      backdrop: "none",
+    });
+  });
+
+  test("keeps a working native close button on the Windows window", async () => {
+    const app = await open("./App.tsx", { platform: "windows", width: 1120, height: 740 });
+    await app.waitFor("id:app-root");
+    await app.window("main").pressClose();
+    disposeSessionStore();
   });
 
   test("renders desktop shell and supports route navigation", async () => {

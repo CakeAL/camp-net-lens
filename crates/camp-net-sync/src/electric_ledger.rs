@@ -158,29 +158,12 @@ impl ElectricLedgerStore {
     }
 
     fn write_raw_list(&self, readings: &[ElectricReading]) -> Result<(), CampNetError> {
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|err| {
-                CampNetError::Storage(format!(
-                    "failed creating directory {}: {err}",
-                    parent.display()
-                ))
-            })?;
-        }
         let json = serde_json::to_string_pretty(readings).map_err(|err| {
             CampNetError::Storage(format!("failed serializing electric ledger: {err}"))
         })?;
-        let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, json.as_bytes()).map_err(|err| {
+        crate::atomic::write(&self.path, json.as_bytes()).map_err(|err| {
             CampNetError::Storage(format!(
-                "failed writing temp ledger {}: {err}",
-                tmp.display()
-            ))
-        })?;
-        std::fs::rename(&tmp, &self.path).map_err(|err| {
-            CampNetError::Storage(format!(
-                "failed replacing electric ledger {}: {err}",
+                "failed saving electric ledger {}: {err}",
                 self.path.display()
             ))
         })

@@ -1,5 +1,6 @@
 import { View, appInfo, effect, mount, platform } from "nsh";
-import { Application, Window, isAvailable as desktopAvailable, type Backdrop } from "nsh/desktop";
+import { Application, Window, isAvailable as desktopAvailable } from "nsh/desktop";
+import { desktopWindowChrome } from "./src/theme/windowChrome";
 import { watchTray, trayEnabled } from "./src/components/TrayPanel";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
@@ -40,10 +41,8 @@ function renderActiveRoute(route: AppRoute) {
   }
 }
 
-const supportsNativeBackdrop = platform.os === "macos" || platform.os === "windows";
-const translucencyEnabled = () => supportsNativeBackdrop && appSettings().windowVibrancy;
-const windowBackdrop = (): Backdrop =>
-  !translucencyEnabled() ? "none" : platform.os === "macos" ? "sidebar" : "window";
+const mainWindowChrome = () => desktopWindowChrome(platform.os, appSettings().windowVibrancy);
+const translucencyEnabled = () => mainWindowChrome().backdrop !== "none";
 
 export function App() {
   watchTray();
@@ -96,8 +95,9 @@ mount(() => (
       height: 44,
       controlsOffset: platform.os === "macos" ? { x: 15, y: 15 } : undefined,
     }}
-    transparent={translucencyEnabled()}
-    backdrop={windowBackdrop()}
+    transparent={mainWindowChrome().transparent}
+    backdrop={mainWindowChrome().backdrop}
+    shadow={true}
     defaultSize={{ width: 1120, height: 740 }}
     minSize={{ width: 780, height: 520 }}
   >
