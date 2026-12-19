@@ -828,6 +828,8 @@ pub struct JsAppSettings {
     pub widget_hours: u32,
     /// Visible menu bar card identifiers.
     pub tray_cards: Vec<String>,
+    /// Show the Portal Wi-Fi login button in the menu bar panel.
+    pub tray_portal_login: bool,
     /// Whether the desktop sidebar starts collapsed.
     pub sidebar_collapsed: bool,
     /// Automatically run Portal Wi-Fi auth on launch.
@@ -855,6 +857,7 @@ impl From<&core::AppSettings> for JsAppSettings {
             tray_enabled: s.tray_enabled,
             widget_hours: s.widget_hours.clamp(1, 12),
             tray_cards: s.tray_cards.clone(),
+            tray_portal_login: s.tray_portal_login,
             sidebar_collapsed: s.sidebar_collapsed,
             auto_login_portal: s.auto_login_portal,
             auto_login_self_service: s.auto_login_self_service,
@@ -883,6 +886,7 @@ impl From<&JsAppSettings> for core::AppSettings {
         out.tray_enabled = s.tray_enabled;
         out.widget_hours = s.widget_hours.clamp(1, 12);
         out.tray_cards = s.tray_cards.clone();
+        out.tray_portal_login = s.tray_portal_login;
         out.sidebar_collapsed = s.sidebar_collapsed;
         out.auto_login_portal = s.auto_login_portal;
         out.auto_login_self_service = s.auto_login_self_service;

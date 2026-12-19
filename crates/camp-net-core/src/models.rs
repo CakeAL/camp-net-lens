@@ -480,6 +480,8 @@ pub struct AppSettings {
     pub widget_hours: u32,
     /// Stable names of cards visible in the tray popup.
     pub tray_cards: Vec<String>,
+    /// Show the Portal Wi-Fi login button in the tray popup.
+    pub tray_portal_login: bool,
     /// Whether the desktop sidebar is collapsed.
     pub sidebar_collapsed: bool,
     /// Auto-trigger Portal Wi-Fi auth on startup when enabled.
@@ -509,6 +511,7 @@ impl Default for AppSettings {
             tray_cards: ["remaining", "today", "ipv4", "ipv6", "balance", "electric"]
                 .map(String::from)
                 .into(),
+            tray_portal_login: true,
             sidebar_collapsed: false,
             auto_login_portal: false,
             auto_login_self_service: false,

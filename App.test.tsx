@@ -5,7 +5,7 @@ import {
   formatLocalDateTime,
   normalizeDateText,
 } from "./src/store";
-import { desktopWindowChrome } from "./src/theme/windowChrome";
+import { desktopWindowChrome, trayWindowChrome } from "./src/theme/windowChrome";
 
 describe("App shell & reactive stores", () => {
   test("formats timestamps and date strings in YYYY-MM-DD format", () => {
@@ -69,6 +69,21 @@ describe("App shell & reactive stores", () => {
       backdrop: "none",
     });
     expect(desktopWindowChrome("linux", true)).toEqual({
+      transparent: false,
+      backdrop: "none",
+    });
+  });
+
+  test("gives the tray panel native glass on macOS and Mica on Windows", () => {
+    expect(trayWindowChrome("macos")).toEqual({
+      transparent: true,
+      backdrop: "none",
+    });
+    expect(trayWindowChrome("windows")).toEqual({
+      transparent: false,
+      backdrop: "window",
+    });
+    expect(trayWindowChrome("linux")).toEqual({
       transparent: false,
       backdrop: "none",
     });

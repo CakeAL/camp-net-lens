@@ -24,3 +24,17 @@ export function desktopWindowChrome(os: string, vibrancy: boolean): DesktopWindo
   if (os === "windows") return { transparent: false, backdrop: "window" };
   return { transparent: false, backdrop: "none" };
 }
+
+/**
+ * Chooses the native outer window treatment for the tray panel window.
+ *
+ * macOS keeps the window transparent so the rounded glass surface can show
+ * content behind it. Windows uses a non-transparent window with Mica; this
+ * keeps the system's rounded corners while the transparent root lets Mica
+ * show through.
+ */
+export function trayWindowChrome(os: string): Pick<DesktopWindowChrome, "transparent" | "backdrop"> {
+  if (os === "macos") return { transparent: true, backdrop: "none" };
+  if (os === "windows") return { transparent: false, backdrop: "window" };
+  return { transparent: false, backdrop: "none" };
+}

@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: JsAppSettings = {
   trayEnabled: false,
   widgetHours: 2,
   trayCards: ["remaining", "today", "ipv4", "ipv6", "balance", "electric"],
+  trayPortalLogin: true,
   sidebarCollapsed: false,
   autoLoginPortal: false,
   autoLoginSelfService: false,

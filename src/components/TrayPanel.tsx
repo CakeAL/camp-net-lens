@@ -1,4 +1,4 @@
-import { Scroll, Text, View, effect, platform, signal } from "nsh";
+import { Text, View, effect, platform, signal } from "nsh";
 import { Application, Tray, Window, displays, isAvailable, type TrayClickEvent } from "nsh/desktop";
 import {
   activeAccount, activeProvider, appSettings, authenticateCampusWifi, collectElectricityIfDue, dailyUsage,
@@ -6,7 +6,8 @@ import {
   refreshDailyUsage, sessionSnapshot, todayLocalIso, updateSettings, usageStatus,
 } from "../store";
 import { syncTraySession } from "../store/traySession";
-import { Button, Card, Icon, Switch } from "../ui";
+import { trayWindowChrome } from "../theme/windowChrome";
+import { Button, Card, EmptyState, Icon, Switch, TooltipBubble } from "../ui";
 import trayIcon from "../../.nsh/camp-net-tray.png";
 
 const desktop = platform.os === "macos" || platform.os === "windows";
@@ -14,6 +15,8 @@ const popupId = "camp-usage";
 const refreshing = signal(false);
 const message = signal("");
 export const trayEnabled = () => desktop && appSettings().trayEnabled;
+const portalLoginEnabled = () =>
+  Boolean(activeProvider()?.capabilities.portalLogin) && appSettings().trayPortalLogin;
 
 const cards = [
   { id: "remaining", label: "剩余流量", capability: "selfService" },
@@ -51,6 +54,17 @@ function value(id: string) {
     }
     default: return "—";
   }
+}
+
+function statusText() {
+  if (refreshing() || sessionSnapshot().loading) return "正在更新…";
+  if (isPortalBusy()) return "正在认证校园网 Wi-Fi…";
+  if (message()) return message();
+  const snapshot = sessionSnapshot();
+  if (snapshot.authenticated) {
+    return snapshot.viaWebvpn ? "自助服务 · WebVPN 隧道" : "自助服务 · 校内直连";
+  }
+  return "尚未登录自助服务";
 }
 
 async function refreshTodayUsageIfHidden() {
@@ -118,39 +132,82 @@ function showMain(settings = false) {
 function Panel() {
   void refresh();
   return (
-    <View class="flex-1 bg-background p-3 gap-3" testID="tray-panel">
-      <View class="flex-row items-center justify-between gap-2">
-        <Text class="text-base font-semibold text-foreground">CampNetLens</Text>
-        <Button label="设置" size="sm" variant="ghost" onPress={() => showMain(true)} />
+    <View
+      class="w-96 overflow-hidden rounded-2xl border border-border/70 bg-popover/45 p-4 gap-3"
+      style={{
+        glassEffect: platform.os === "macos" ? "regular" : "none",
+        backdropFilter: platform.os === "macos" ? "blur(28px) saturate(1.25)" : undefined,
+      }}
+      testID="tray-panel"
+    >
+      <View class="flex-row items-center justify-between gap-3">
+        <View class="flex-row items-center gap-2.5 min-w-0">
+          <View class="w-8 h-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/50">
+            <Icon name="wifi" size={15} tone="primary" />
+          </View>
+          <View class="min-w-0 gap-0.5">
+            <Text class="text-base font-semibold text-foreground">CampNetLens</Text>
+            <Text class="text-xs text-muted-foreground">校园网概览</Text>
+          </View>
+        </View>
+        <Button
+          size="icon"
+          variant="ghost"
+          accessibilityLabel="设置"
+          testID="tray-settings"
+          tooltip={<TooltipBubble text="设置" />}
+          onPress={() => showMain(true)}
+        >
+          <Icon name="settings" size={16} tone="muted" />
+        </Button>
       </View>
-      <Scroll class="flex-1">
+
+      <If
+        when={selected().length > 0}
+        else={
+          <EmptyState
+            icon="bar-chart-3"
+            title="还没有显示指标"
+            description="在设置中选择想看的校园网数据。"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                label="选择指标"
+                onPress={() => showMain(true)}
+              />
+            }
+          />
+        }
+      >
         <View class="flex-row flex-wrap gap-2">
           <Each of={selected()}>
             {(card) => (
-              <View class="grow w-36 min-w-0 gap-1 bg-muted rounded-(--radius) p-3">
+              <View
+                class={`${card().id === "remaining" ? "w-full" : "grow w-36 min-w-0"} gap-1 rounded-xl border border-border/70 bg-card/45 p-3`}
+              >
                 <Text class="text-xs text-muted-foreground">{card().label}</Text>
-                <Text class="text-lg font-semibold text-foreground">{value(card().id)}</Text>
+                <Text
+                  class={`${card().id === "remaining" ? "text-2xl" : "text-lg"} font-semibold leading-tight tabular-nums text-foreground`}
+                >
+                  {value(card().id)}
+                </Text>
               </View>
             )}
           </Each>
-          <If when={selected().length === 0}>
-            <Text class="text-sm text-muted-foreground">请在设置中选择卡片</Text>
-          </If>
         </View>
-      </Scroll>
-      <Text class="text-xs text-muted-foreground">
-        {refreshing() || sessionSnapshot().loading
-          ? "正在更新…"
-          : isPortalBusy()
-            ? "正在认证校园网 Wi-Fi…"
-            : message()}
-      </Text>
-      <If when={selected().some(c => c.capability === "onlineLogs") && Boolean(usageStatus())}>
-        <Text class="text-xs text-muted-foreground">{usageStatus()}</Text>
       </If>
-      <If when={Boolean(activeProvider()?.capabilities.portalLogin)}>
+
+      <View class="gap-1 px-1">
+        <Text class="text-xs text-muted-foreground">{statusText()}</Text>
+        <If when={selected().some(c => c.capability === "onlineLogs") && Boolean(usageStatus())}>
+          <Text class="text-xs text-muted-foreground">{usageStatus()}</Text>
+        </If>
+      </View>
+
+      <If when={portalLoginEnabled()}>
         <Button
-          size="sm"
+          size="md"
           variant="primary"
           label="认证校园网 Wi-Fi"
           busy={isPortalBusy()}
@@ -163,8 +220,20 @@ function Panel() {
         </Button>
       </If>
       <View class="flex-row items-center justify-between gap-2">
-        <Button size="sm" variant="outline" label="打开主窗口" onPress={() => showMain()} />
-        <Button size="sm" variant="ghost" label="退出应用" onPress={() => Application.quit()} />
+        <Button
+          size="sm"
+          variant="secondary"
+          label="打开主窗口"
+          class="flex-1"
+          onPress={() => showMain()}
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          label="退出应用"
+          class="flex-1"
+          onPress={() => Application.quit()}
+        />
       </View>
     </View>
   );
@@ -173,8 +242,11 @@ function Panel() {
 function toggle({ bounds }: TrayClickEvent) {
   const existing = Window.get(popupId);
   if (existing) { existing.close(); return; }
-  const width = 360;
-  const height = 220 + Math.max(1, Math.ceil(selected().length / 2)) * 86;
+  const width = 384;
+  const metricHeight = selected().length === 0
+    ? 112
+    : 76 + Math.ceil((selected().length - 1) / 2) * 72;
+  const height = 156 + metricHeight + (portalLoginEnabled() ? 48 : 0);
   let position: { x: number; y: number } | "center" = "center";
   if (bounds) {
     const { x, y } = bounds.origin;
@@ -191,10 +263,14 @@ function toggle({ bounds }: TrayClickEvent) {
       };
     }
   }
+  const chrome = trayWindowChrome(platform.os);
   Window.open(Panel, {
     id: popupId, kind: "popup", title: "校园网概览", frame: "none",
     closeOnBlur: true, closeOnEscape: true, resizable: false, taskbar: false,
-    focusable: true, activate: true, shadow: true, defaultPosition: position, defaultSize: { width, height },
+    focusable: true, activate: true, shadow: true,
+    transparent: chrome.transparent, backdrop: chrome.backdrop,
+    sizeToContent: "height",
+    defaultPosition: position, defaultSize: { width, height },
   });
 }
 
@@ -232,7 +308,17 @@ export function TraySettings() {
         onChange={(trayEnabled) => void updateSettings({ trayEnabled })}
       />
       <If when={trayEnabled()}>
+        <If when={Boolean(activeProvider()?.capabilities.portalLogin)}>
+          <Switch
+            label="显示校园网认证按钮"
+            description="在面板中显示“认证校园网 Wi-Fi”按钮，使用当前保存的账号"
+            testID="tray-portal-login-enabled"
+            checked={appSettings().trayPortalLogin}
+            onChange={(trayPortalLogin) => void updateSettings({ trayPortalLogin })}
+          />
+        </If>
         <View class="gap-1">
+          <Text class="text-xs font-medium text-muted-foreground">显示的数据卡片</Text>
           <Each of={available()}>
             {(card) => (
               <Switch label={card().label}
