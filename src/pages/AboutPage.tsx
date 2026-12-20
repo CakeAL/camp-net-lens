@@ -281,7 +281,7 @@ export function AboutPage() {
         <Card title="软件版本与版权声明">
           <View class={platform.desktop ? "flex-row flex-wrap items-center justify-between gap-2" : "items-start gap-2"}>
             <Text class="max-w-full text-xs text-muted-foreground">
-              {`当前版本 v${info.version ?? "2.0.0"} · Copyright © 2025-2026 CakeAL All Rights Reserved`}
+              {`当前版本 v${info.version ?? "2.0.0"} · Copyright © 2025-2026 CakeAL · GPL-3.0-or-later`}
             </Text>
             <Button
               size="sm"
