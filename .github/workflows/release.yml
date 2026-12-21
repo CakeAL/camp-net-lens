@@ -115,8 +115,67 @@ jobs:
           path: upload/*
           if-no-files-found: error
 
+  ios:
+    name: ios-arm64
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.10.1"
+
+      - name: Package iOS IPA
+        env:
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+        run: |
+          mkdir -p dist upload
+          if [ -n "$IOS_CERT_P12_BASE64" ] && [ -n "$IOS_PROFILE_BASE64" ] && [ -n "$IOS_SIGN_IDENTITY" ]; then
+            KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+            KEYCHAIN_PWD="$(uuidgen)"
+            P12="$RUNNER_TEMP/cert.p12"
+            PROFILE="$RUNNER_TEMP/profile.mobileprovision"
+            echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$P12"
+            echo "$IOS_PROFILE_BASE64" | base64 --decode > "$PROFILE"
+            security create-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN"
+            security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+            security import "$P12" -P "$IOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PWD" "$KEYCHAIN"
+            security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+            nsh package --target ios --sign "$IOS_SIGN_IDENTITY" --profile "$PROFILE" -o dist
+            cp dist/*.ipa upload/CampNetLens-ios-arm64.ipa
+          else
+            echo "::warning::iOS signing secrets not set; packaging unsigned IPA for sideloading."
+            nsh package --target ios -o dist
+            if ls dist/*.ipa >/dev/null 2>&1; then
+              cp dist/*.ipa upload/CampNetLens-ios-unsigned.ipa
+            elif [ -d dist/CampNetLens.app ]; then
+              mkdir -p "$RUNNER_TEMP/ipa/Payload"
+              cp -R dist/CampNetLens.app "$RUNNER_TEMP/ipa/Payload/"
+              (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/upload/CampNetLens-ios-unsigned.ipa" Payload)
+            else
+              echo "No iOS artifact produced in dist/" >&2
+              ls -la dist
+              exit 1
+            fi
+          fi
+          ls -lh upload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-arm64
+          path: upload/*
+          if-no-files-found: error
+
   release:
-    needs: [desktop, android]
+    needs: [desktop, android, ios]
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
 
