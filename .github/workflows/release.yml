@@ -41,6 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
       - uses: native-shell/setup-nsh@v1
         with:
           version: "0.10.1"
@@ -101,6 +104,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-arm64-v8a
       - uses: native-shell/setup-nsh@v1
         with:
           version: "0.10.1"
@@ -142,6 +148,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ios-arm64
       - uses: native-shell/setup-nsh@v1
         with:
           version: "0.10.1"
@@ -210,6 +219,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           VER="${RELEASE_TAG#v}"
+          BASE="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}"
           IOS_FILE="$(ls artifacts | grep -E "^CampNetLens-${VER}-ios-.*\.ipa$" | head -n 1 || true)"
           if echo "$IOS_FILE" | grep -q "unsigned"; then
             IOS_NOTE="未签名，需使用 AltStore / Sideloadly / 巨魔自签侧载"
@@ -221,14 +231,14 @@ jobs:
 
           | 平台 / 架构 | 安装包 | 说明 |
           | :--- | :--- | :--- |
-          | **macOS（Apple Silicon / M 系列）** | \`CampNetLens-${VER}-macos-aarch64.dmg\` | 推荐下载，拖拽安装（macOS 27 构建，Ad-hoc 签名）；另有 \`.tar.gz\` 供自动更新 |
-          | **macOS（Intel / x86_64）** | \`CampNetLens-${VER}-macos-x86_64.dmg\` | 推荐下载，拖拽安装（macOS 26 构建，Ad-hoc 签名）；另有 \`.tar.gz\` 供自动更新 |
-          | **Windows（x86_64 / 主流 PC）** | \`CampNetLens-${VER}-windows-x86_64.zip\` | 解压后运行 \`CampNetLens.exe\` |
-          | **Windows（ARM64）** | \`CampNetLens-${VER}-windows-aarch64.zip\` | 适用于骁龙等 ARM 笔记本 |
-          | **Linux（x86_64）** | \`CampNetLens-${VER}-linux-x86_64.tar.gz\` | 需 GTK 4.14+ |
-          | **Android（ARM64 / 主流手机）** | \`CampNetLens-${VER}-android-arm64-v8a.apk\` | 含 2×2 剩余流量桌面小部件 |
-          | **iOS（ARM64）** | \`${IOS_FILE}\` | ${IOS_NOTE} |
-          | **校验文件** | \`SHA256SUMS.txt\` | 所有安装包的 SHA-256 校验值 |
+          | **macOS（Apple Silicon / M 系列）** | [CampNetLens-${VER}-macos-aarch64.dmg](${BASE}/CampNetLens-${VER}-macos-aarch64.dmg) | 推荐下载，拖拽安装（macOS 27 构建，Ad-hoc 签名）；另有 [.tar.gz](${BASE}/CampNetLens-${VER}-macos-aarch64.tar.gz) 供自动更新 |
+          | **macOS（Intel / x86_64）** | [CampNetLens-${VER}-macos-x86_64.dmg](${BASE}/CampNetLens-${VER}-macos-x86_64.dmg) | 推荐下载，拖拽安装（macOS 26 构建，Ad-hoc 签名）；另有 [.tar.gz](${BASE}/CampNetLens-${VER}-macos-x86_64.tar.gz) 供自动更新 |
+          | **Windows（x86_64 / 主流 PC）** | [CampNetLens-${VER}-windows-x86_64.zip](${BASE}/CampNetLens-${VER}-windows-x86_64.zip) | 解压后运行 \`CampNetLens.exe\` |
+          | **Windows（ARM64）** | [CampNetLens-${VER}-windows-aarch64.zip](${BASE}/CampNetLens-${VER}-windows-aarch64.zip) | 适用于骁龙等 ARM 笔记本 |
+          | **Linux（x86_64）** | [CampNetLens-${VER}-linux-x86_64.tar.gz](${BASE}/CampNetLens-${VER}-linux-x86_64.tar.gz) | 需 GTK 4.14+ |
+          | **Android（ARM64 / 主流手机）** | [CampNetLens-${VER}-android-arm64-v8a.apk](${BASE}/CampNetLens-${VER}-android-arm64-v8a.apk) | 含 2×2 剩余流量桌面小部件 |
+          | **iOS（ARM64）** | [${IOS_FILE}](${BASE}/${IOS_FILE}) | ${IOS_NOTE} |
+          | **校验文件** | [SHA256SUMS.txt](${BASE}/SHA256SUMS.txt) | 所有安装包的 SHA-256 校验值 |
 
           > **macOS 首次打开提示**：若提示“已损坏”或无法验证开发者，将 \`CampNetLens.app\` 拖入「应用程序」后在终端执行：
           > \`\`\`sh
