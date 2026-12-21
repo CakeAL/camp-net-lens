@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/camp_quota_background"
+    android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="14dp">
 
@@ -23,11 +24,11 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="剩余流量"
             android:textColor="@color/camp_quota_muted"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium" />
+            android:textSize="12sp" />
         <TextView
             android:id="@+id/camp_quota_percent"
             android:layout_width="wrap_content"
@@ -43,13 +44,18 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+
     <TextView
         android:id="@+id/camp_quota_value"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="8dp"
-        android:autoSizeMaxTextSize="28sp"
-        android:autoSizeMinTextSize="15sp"
+        android:layout_height="34dp"
+        android:autoSizeMaxTextSize="26sp"
+        android:autoSizeMinTextSize="14sp"
         android:autoSizeTextType="uniform"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
@@ -79,40 +85,4 @@
         android:text="等待更新"
         android:textColor="@color/camp_quota_muted"
         android:textSize="11sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical" />
-
-    <TextView
-        android:id="@+id/camp_quota_auth"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="@color/camp_quota_muted"
-        android:textSize="11sp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/camp_quota_action"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@drawable/camp_quota_action"
-        android:clickable="true"
-        android:contentDescription="认证校园网 Wi-Fi"
-        android:focusable="true"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:text="认证校园网 Wi-Fi"
-        android:textColor="@color/camp_quota_primary_fg"
-        android:textSize="13sp" />
 </LinearLayout>

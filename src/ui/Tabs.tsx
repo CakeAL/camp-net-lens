@@ -31,10 +31,10 @@ export function Tabs(props: TabsProps) {
       orientation="horizontal"
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? "视图切换"}
-      style={floatingGlass() ? { glassEffect: "regular interactive", backdropFilter: "blur(24px)" } : undefined}
-      class={`flex-row items-center p-1 ${floatingGlass() ? "gap-0.5 rounded-full border border-border/50 bg-card/35" : navigation() ? "gap-1 bg-card border border-border rounded-xl" : "gap-1 bg-muted rounded-lg"} ${props.class ?? ""}`}
+      style={floatingGlass() ? { glassEffect: "clear interactive", backdropFilter: "blur(16px)" } : undefined}
+      class={`flex-row items-center ${floatingGlass() ? "p-1.5 gap-0.5 rounded-full border border-foreground/15 bg-transparent" : navigation() ? "p-1 gap-1 bg-card border border-border rounded-xl" : "p-1 gap-1 bg-muted rounded-lg"} ${props.class ?? ""}`}
       indicatorClass={floatingGlass()
-        ? "inset-y-1 rounded-full bg-primary/15"
+        ? "inset-y-1.5 rounded-full bg-primary/20"
         : navigation()
           ? "inset-y-1 rounded-lg bg-primary/10"
           : "inset-y-1 bg-card rounded-(--radius) border border-border"}
