@@ -62,9 +62,18 @@ jobs:
           if [ -z "$(ls -A upload)" ] && [ -d dist/CampNetLens.app ]; then
             tar -czf "upload/CampNetLens-${VERSION}-${{ matrix.name }}.tar.gz" -C dist CampNetLens.app
           fi
+          if [ "$RUNNER_OS" = "macOS" ] && [ -d dist/CampNetLens.app ]; then
+            DMG_STAGE="$RUNNER_TEMP/dmg-stage"
+            rm -rf "$DMG_STAGE" && mkdir -p "$DMG_STAGE"
+            ditto dist/CampNetLens.app "$DMG_STAGE/CampNetLens.app"
+            ln -s /Applications "$DMG_STAGE/Applications"
+            hdiutil create -volname "CampNetLens" -srcfolder "$DMG_STAGE" -ov -format UDZO "upload/CampNetLens-${VERSION}-${{ matrix.name }}.dmg"
+            rm -rf "$DMG_STAGE"
+          fi
           COUNT="$(ls -1 upload | wc -l | tr -d ' ')"
-          if [ "$COUNT" -ne 1 ]; then
-            echo "Expected exactly 1 artifact in upload/, got $COUNT:" >&2
+          if [ "$RUNNER_OS" = "macOS" ]; then EXPECTED=2; else EXPECTED=1; fi
+          if [ "$COUNT" -ne "$EXPECTED" ]; then
+            echo "Expected $EXPECTED artifact(s) in upload/, got $COUNT:" >&2
             ls -la dist upload >&2
             exit 1
           fi
@@ -212,8 +221,8 @@ jobs:
 
           | 平台 / 架构 | 安装包 | 说明 |
           | :--- | :--- | :--- |
-          | **macOS（Apple Silicon / M 系列）** | \`CampNetLens-${VER}-macos-aarch64.tar.gz\` | macOS 27 构建（Ad-hoc 签名） |
-          | **macOS（Intel / x86_64）** | \`CampNetLens-${VER}-macos-x86_64.tar.gz\` | macOS 26 构建（Ad-hoc 签名） |
+          | **macOS（Apple Silicon / M 系列）** | \`CampNetLens-${VER}-macos-aarch64.dmg\` | 推荐下载，拖拽安装（macOS 27 构建，Ad-hoc 签名）；另有 \`.tar.gz\` 供自动更新 |
+          | **macOS（Intel / x86_64）** | \`CampNetLens-${VER}-macos-x86_64.dmg\` | 推荐下载，拖拽安装（macOS 26 构建，Ad-hoc 签名）；另有 \`.tar.gz\` 供自动更新 |
           | **Windows（x86_64 / 主流 PC）** | \`CampNetLens-${VER}-windows-x86_64.zip\` | 解压后运行 \`CampNetLens.exe\` |
           | **Windows（ARM64）** | \`CampNetLens-${VER}-windows-aarch64.zip\` | 适用于骁龙等 ARM 笔记本 |
           | **Linux（x86_64）** | \`CampNetLens-${VER}-linux-x86_64.tar.gz\` | 需 GTK 4.14+ |
