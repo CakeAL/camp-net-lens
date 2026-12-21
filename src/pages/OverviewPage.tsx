@@ -1,4 +1,4 @@
-import { List, Scroll, Text, View, effect, signal, untracked } from "nsh";
+import { List, Scroll, Text, View, effect, platform, signal, untracked } from "nsh";
 import { AccountSwitchModal } from "../components/AccountSwitchModal";
 import { LoginCard } from "../components/LoginCard";
 import {
@@ -90,10 +90,10 @@ export function OverviewPage() {
           <View class="gap-4">
             {/* Hero Status Bar */}
             <Card>
-              <View class="flex-row flex-wrap items-center justify-between gap-3">
-                <View class="max-w-full gap-1">
+              <View class={platform.desktop ? "flex-row flex-wrap items-center justify-between gap-3" : "gap-3 w-full min-w-0"}>
+                <View class="w-full max-w-full min-w-0 gap-1">
                   <View class="flex-row flex-wrap items-center gap-2">
-                    <Text class="text-base font-semibold text-foreground">
+                    <Text class="text-base font-semibold text-foreground shrink min-w-0">
                       {`${dash()?.userName ?? ""} (${dash()?.account ?? ""})`}
                     </Text>
                     <Badge
@@ -106,42 +106,85 @@ export function OverviewPage() {
                   </Text>
                 </View>
 
-                <View class="flex-row flex-wrap items-center gap-2">
-                  <If when={Boolean(caps()?.portalLogin)}>
+                <If
+                  when={platform.desktop}
+                  else={
+                    <View class="w-full min-w-0 gap-2">
+                      <If when={Boolean(caps()?.portalLogin)}>
+                        <Button
+                          size="md"
+                          variant="primary"
+                          class="w-full"
+                          label="一键认证 Wi-Fi"
+                          busy={isPortalBusy()}
+                          onPress={() => void quickPortalAuth()}
+                        >
+                          <Icon name="wifi" size={15} tone="primary-foreground" />
+                        </Button>
+                      </If>
+                      <View class="flex-row items-center gap-2 w-full min-w-0">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          class="flex-1 min-w-0"
+                          label="切换账号"
+                          testID="btn-open-switcher"
+                          onPress={() => switcherOpen.set(true)}
+                        >
+                          <Icon name="users" size={14} tone="foreground" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          class="flex-1 min-w-0"
+                          label="退出"
+                          testID="btn-logout"
+                          onPress={() => void logoutSession()}
+                        >
+                          <Icon name="log-out" size={14} tone="muted" />
+                        </Button>
+                      </View>
+                    </View>
+                  }
+                >
+                  <View class="flex-row flex-wrap items-center gap-2">
+                    <If when={Boolean(caps()?.portalLogin)}>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        label="一键认证 Wi-Fi"
+                        busy={isPortalBusy()}
+                        onPress={() => void quickPortalAuth()}
+                      >
+                        <Icon name="wifi" size={14} tone="primary-foreground" />
+                      </Button>
+                    </If>
                     <Button
                       size="sm"
-                      variant="primary"
-                      label="一键认证 Wi-Fi"
-                      busy={isPortalBusy()}
-                      onPress={() => void quickPortalAuth()}
+                      variant="outline"
+                      label="切换账号"
+                      testID="btn-open-switcher"
+                      onPress={() => switcherOpen.set(true)}
                     >
-                      <Icon name="wifi" size={14} tone="primary-foreground" />
+                      <Icon name="users" size={14} tone="foreground" />
                     </Button>
-                  </If>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    label="切换账号"
-                    testID="btn-open-switcher"
-                    onPress={() => switcherOpen.set(true)}
-                  >
-                    <Icon name="users" size={14} tone="foreground" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    label="退出"
-                    onPress={() => void logoutSession()}
-                  >
-                    <Icon name="log-out" size={14} tone="muted" />
-                  </Button>
-                </View>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      label="退出"
+                      testID="btn-logout"
+                      onPress={() => void logoutSession()}
+                    >
+                      <Icon name="log-out" size={14} tone="muted" />
+                    </Button>
+                  </View>
+                </If>
               </View>
             </Card>
 
             {/* 3-Card KPI Row */}
-            <View class="flex-row flex-wrap gap-3">
-              <Card class="flex-1 min-w-56" title="剩余套餐流量">
+            <View class={platform.desktop ? "flex-row flex-wrap gap-3" : "gap-3 w-full"}>
+              <Card class={platform.desktop ? "flex-1 min-w-56" : "w-full"} title="剩余套餐流量">
                 <View class="flex-row flex-wrap items-center gap-4">
                   <ProgressRing
                     progress={remainingRatio()}
@@ -160,7 +203,7 @@ export function OverviewPage() {
                 </View>
               </Card>
 
-              <Card class="flex-1 min-w-56" title="账户余额与有效期">
+              <Card class={platform.desktop ? "flex-1 min-w-56" : "w-full"} title="账户余额与有效期">
                 <View class="gap-1.5">
                   <Text class="text-2xl font-bold text-foreground">
                     {`¥ ${(dash()?.leftMoney ?? 0).toFixed(2)}`}
@@ -177,7 +220,7 @@ export function OverviewPage() {
               </Card>
 
               <Card
-                class="flex-1 min-w-56"
+                class={platform.desktop ? "flex-1 min-w-56" : "w-full"}
                 title="当前在线设备"
                 headerRight={
                   <Button
@@ -218,8 +261,8 @@ export function OverviewPage() {
 
             {/* Dual-Line Traffic Breakdown */}
             <Card title="本月双线流量明细">
-              <View class="flex-row flex-wrap gap-4">
-                <View class="flex-1 min-w-48 bg-muted/40 rounded-(--radius) p-3 gap-1">
+              <View class={platform.desktop ? "flex-row flex-wrap gap-4" : "flex-row gap-2.5 w-full min-w-0"}>
+                <View class={platform.desktop ? "flex-1 min-w-48 bg-muted/40 rounded-(--radius) p-3 gap-1" : "flex-1 min-w-0 bg-muted/40 rounded-(--radius) p-3 gap-1"}>
                   <Text class="text-xs font-medium text-muted-foreground">校内 / IPv4 流量</Text>
                   <Text class="text-sm font-semibold text-foreground">
                     {`下行 ${formatFlowMb(dash()?.internetDownMb ?? 0)}`}
@@ -228,7 +271,7 @@ export function OverviewPage() {
                     {`上行 ${formatFlowMb(dash()?.internetUpMb ?? 0)}`}
                   </Text>
                 </View>
-                <View class="flex-1 min-w-48 bg-muted/40 rounded-(--radius) p-3 gap-1">
+                <View class={platform.desktop ? "flex-1 min-w-48 bg-muted/40 rounded-(--radius) p-3 gap-1" : "flex-1 min-w-0 bg-muted/40 rounded-(--radius) p-3 gap-1"}>
                   <Text class="text-xs font-medium text-muted-foreground">公网 / IPv6 流量</Text>
                   <Text class="text-sm font-semibold text-foreground">
                     {`下行 ${formatFlowMb(dash()?.chinanetDownMb ?? 0)}`}
@@ -256,10 +299,10 @@ export function OverviewPage() {
                   <View class="gap-2">
                     <Each of={dash()?.onlineDevices ?? []}>
                       {(dev) => (
-                        <View class="flex-row flex-wrap items-center justify-between gap-2 p-3 rounded-(--radius) border border-border bg-background/60">
-                          <View class="flex-1 min-w-48 gap-0.5">
-                            <View class="flex-row items-center gap-2">
-                              <Text class="text-sm font-medium text-foreground">
+                        <View class="flex-row items-center justify-between gap-2 p-3 rounded-(--radius) border border-border bg-background/60 min-w-0">
+                          <View class="flex-1 min-w-0 gap-0.5">
+                            <View class="flex-row flex-wrap items-center gap-2">
+                              <Text class="text-sm font-medium text-foreground shrink min-w-0">
                                 {dev().hostName || dev().deviceType || dev().ip}
                               </Text>
                               <If when={Boolean(dev().deviceType)}>
@@ -275,6 +318,7 @@ export function OverviewPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              class="shrink-0"
                               label="踢下线"
                               onPress={async () => {
                                 const ok = await confirmAlert({
@@ -338,16 +382,18 @@ export function OverviewPage() {
           </View>
         </If>
 
-        <View class="flex-row flex-wrap gap-2">
+        <View class={platform.desktop ? "flex-row flex-wrap gap-2" : "flex-row gap-2 w-full min-w-0"}>
           <Button
             size="sm"
             variant="outline"
+            class={platform.desktop ? "" : "flex-1 min-w-0"}
             label="查看账单统计"
             onPress={() => navigateTo("analytics")}
           />
           <Button
             size="sm"
             variant="outline"
+            class={platform.desktop ? "" : "flex-1 min-w-0"}
             label="网络工具箱"
             onPress={() => navigateTo("tools")}
           />

@@ -17,22 +17,27 @@ export interface TabsProps {
   accessibilityLabel?: string;
   class?: string;
   variant?: "segmented" | "navigation";
+  glass?: boolean;
   testID?: string;
   onChange: (id: string) => void;
 }
 
-/** Segmented tabs or a labeled navigation bar. */
+/** Segmented tabs or a labeled navigation bar (optionally floating liquid glass on Android 13+). */
 export function Tabs(props: TabsProps) {
   const navigation = () => props.variant === "navigation";
+  const floatingGlass = () => navigation() && Boolean(props.glass);
   return (
     <BaseTabs
       orientation="horizontal"
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? "视图切换"}
-      class={`flex-row items-center p-1 gap-1 ${navigation() ? "bg-card border border-border rounded-xl" : "bg-muted rounded-lg"} ${props.class ?? ""}`}
-      indicatorClass={navigation()
-        ? "inset-y-1 rounded-lg bg-primary/10"
-        : "inset-y-1 bg-card rounded-(--radius) border border-border"}
+      style={floatingGlass() ? { glassEffect: "regular interactive", backdropFilter: "blur(24px)" } : undefined}
+      class={`flex-row items-center p-1 ${floatingGlass() ? "gap-0.5 rounded-full border border-border/50 bg-card/35" : navigation() ? "gap-1 bg-card border border-border rounded-xl" : "gap-1 bg-muted rounded-lg"} ${props.class ?? ""}`}
+      indicatorClass={floatingGlass()
+        ? "inset-y-1 rounded-full bg-primary/15"
+        : navigation()
+          ? "inset-y-1 rounded-lg bg-primary/10"
+          : "inset-y-1 bg-card rounded-(--radius) border border-border"}
     >
       <Each of={props.items}>
         {(item) => (
@@ -41,16 +46,16 @@ export function Tabs(props: TabsProps) {
             disabled={item().disabled}
             accessibilityLabel={item().accessibilityLabel}
             onPress={() => props.onChange(item().id)}
-            class={`${platform.desktop ? "px-3" : "flex-1 min-w-0 px-1"} ${mobileControlHeight} ${navigation() ? "gap-1 active:opacity-75" : ""} py-1.5 rounded-(--radius) items-center justify-center focus-visible:ring-2 focus-visible:ring-ring`}
+            class={`${platform.desktop ? "px-3" : "flex-1 min-w-0 px-1"} ${mobileControlHeight} ${floatingGlass() ? "gap-0.5 rounded-full active:opacity-75" : navigation() ? "gap-1 rounded-(--radius) active:opacity-75" : "rounded-(--radius)"} py-1.5 items-center justify-center focus-visible:ring-2 focus-visible:ring-ring`}
           >
             <If when={Boolean(item().icon)}>
-              <Icon name={item().icon!} size={20} tone={props.value === item().id ? "primary" : "muted"} />
+              <Icon name={item().icon!} size={floatingGlass() ? 19 : 20} tone={props.value === item().id ? "primary" : "muted"} />
             </If>
             <Text
               class={
                 props.value === item().id
-                  ? `text-xs text-center font-semibold ${navigation() ? "text-primary" : "text-foreground"}`
-                  : "text-xs text-center font-medium text-muted-foreground"
+                  ? `${floatingGlass() ? "text-[11px]" : "text-xs"} text-center font-semibold ${navigation() ? "text-primary" : "text-foreground"}`
+                  : `${floatingGlass() ? "text-[11px]" : "text-xs"} text-center font-medium text-muted-foreground`
               }
             >
               {item().label}

@@ -72,6 +72,7 @@ pub struct CampusSession {
 impl CampusSession {
     /// Creates a new session scoped to `provider_id` (defaulting to the first built-in provider).
     pub fn new(provider_id: Option<String>, data_dir: Option<String>) -> Self {
+        crate::widget::ensure_tls();
         let dir = resolve_data_dir(data_dir);
         let id = provider_id
             .filter(|s| !s.trim().is_empty())

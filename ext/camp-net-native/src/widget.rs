@@ -14,5 +14,13 @@ pub(crate) fn publish(path: &Path, settings: &AppSettings) {
     }
 }
 
+#[cfg(target_os = "android")]
+pub(crate) fn ensure_tls() {
+    android::ensure_tls();
+}
+
+#[cfg(not(target_os = "android"))]
+pub(crate) fn ensure_tls() {}
+
 #[cfg(not(target_os = "android"))]
 pub(crate) fn publish(_: &Path, _: &AppSettings) {}

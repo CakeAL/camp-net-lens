@@ -124,14 +124,37 @@ public final class QuotaWidget extends AppWidgetProvider {
         JSONObject q = read(ctx, "quota.json");
         RemoteViews view = new RemoteViews(ctx.getPackageName(), resource(ctx,"layout","camp_quota"));
         double mb = q.optDouble("remaining", Double.NaN);
+        double total = q.optDouble("total", Double.NaN);
         String value = Double.isNaN(mb) ? "—" : mb >= 1024
             ? String.format(Locale.getDefault(), "%.2f GB", mb / 1024)
             : String.format(Locale.getDefault(), "%.0f MB", mb);
         view.setTextViewText(resource(ctx,"id","camp_quota_value"),value);
+        int percentView = resource(ctx, "id", "camp_quota_percent");
+        int progressView = resource(ctx, "id", "camp_quota_progress");
+        boolean hasRatio = !Double.isNaN(mb) && !Double.isNaN(total) && total > 0;
+        if (hasRatio) {
+            int pct = Math.max(0, Math.min(100, (int)Math.round(mb / total * 100.0)));
+            view.setViewVisibility(percentView, View.VISIBLE);
+            view.setTextViewText(percentView, pct + "%");
+            view.setViewVisibility(progressView, View.VISIBLE);
+            view.setProgressBar(progressView, 100, pct, false);
+        } else {
+            view.setViewVisibility(percentView, View.GONE);
+            view.setViewVisibility(progressView, View.GONE);
+        }
         long time = q.optLong("updated",0);
         String note = q.optString("note","");
-        if (time > 0) note += " " + DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(time*1000));
-        else if (note.isEmpty()) note = new File(directory(ctx), "request.json").exists() ? "等待更新" : "请打开应用保存账号";
+        if (time > 0) {
+            String ts = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(time*1000));
+            String prefix = hasRatio
+                ? (total >= 1024
+                    ? String.format(Locale.getDefault(), "共 %.1f GB", total / 1024)
+                    : String.format(Locale.getDefault(), "共 %.0f MB", total))
+                : note;
+            note = prefix.isEmpty() ? ts + " 更新" : prefix + " · " + ts;
+        } else if (note.isEmpty()) {
+            note = new File(directory(ctx), "request.json").exists() ? "等待更新" : "请打开应用保存账号";
+        }
         view.setTextViewText(resource(ctx,"id","camp_quota_note"),note);
         JSONObject auth = read(ctx, "auth.json");
         String authState = auth.optString("state", "");

@@ -59,9 +59,10 @@ export function MobileShell(props: ShellProps) {
   const insets = () => safeArea();
   const kbd = () => keyboardFrame();
   const nativeIosBar = mobileAvailable && platform.os === "ios";
+  const floatingGlassBar = mobileAvailable && platform.os === "android";
   const showTabs = () => activeRoute() !== "gallery" && activeRoute() !== "about";
   const tabBarHeight = signal(0);
-  const pageBottomInset = () => nativeIosBar && showTabs() ? tabBarHeight() : 0;
+  const pageBottomInset = () => (nativeIosBar || floatingGlassBar) && showTabs() ? tabBarHeight() : 0;
 
   return (
     <View
@@ -150,7 +151,28 @@ export function MobileShell(props: ShellProps) {
         />
       </If>
 
-      <If when={!nativeIosBar && showTabs()}>
+      <If when={floatingGlassBar && showTabs()}>
+        <View
+          class="absolute inset-x-0 px-4"
+          style={{ bottom: kbd().height > 0 ? kbd().height + 8 : insets().bottom + 12 }}
+          onLayout={({ bounds }) => tabBarHeight.set(bounds.size.height + insets().bottom + 16)}
+        >
+          <Tabs
+            variant="navigation"
+            glass={true}
+            testID="mobile-tab-bar"
+            accessibilityLabel="主导航"
+            items={navigationItems}
+            value={activeRoute()}
+            onChange={(id) => {
+              const destination = PRIMARY_NAV_ITEMS.find((item) => item.id === id);
+              if (destination) navigateTo(destination.id);
+            }}
+          />
+        </View>
+      </If>
+
+      <If when={!nativeIosBar && !floatingGlassBar && showTabs()}>
         <View class="px-3 pt-1.5" style={{ paddingBottom: insets().bottom + 8 }}>
           <Tabs
             variant="navigation"

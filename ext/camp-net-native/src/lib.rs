@@ -17,6 +17,7 @@ use tools::NetTools;
 /// Exports native campus network capabilities and stateful sessions to TSX.
 #[native_module("camp-net-native")]
 fn native(registry: &mut Registry) {
+    widget::ensure_tls();
     registry
         .module::<BridgeInfo>()
         .module::<ProviderStore>()

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="camp_quota_bg">#FFFFFF</color>
+    <color name="camp_quota_border">#E4E4E7</color>
+    <color name="camp_quota_fg">#09090B</color>
+    <color name="camp_quota_muted">#71717A</color>
+    <color name="camp_quota_primary">#047857</color>
+    <color name="camp_quota_primary_fg">#FAFAFA</color>
+    <color name="camp_quota_primary_soft">#E6F4EF</color>
+    <color name="camp_quota_track">#E4E4E7</color>
+    <color name="camp_quota_ripple">#26000000</color>
+</resources>

@@ -5,6 +5,9 @@ use jni::{
     objects::{JClass, JObject, JString, JValue},
 };
 use std::path::Path;
+use std::sync::OnceLock;
+
+static TLS_INITIALIZED: OnceLock<()> = OnceLock::new();
 
 pub(super) fn publish(dir: &Path, settings: &AppSettings) {
     let context = ndk_context::android_context();
@@ -81,8 +84,36 @@ fn jni_path(env: &Env<'_>, path: &JString<'_>) -> Option<String> {
 
 /// Initializes the Android TLS verifier using the app's `Context` reference.
 fn init_android_tls(env: &mut Env<'_>, ctx: &JObject<'_>) -> bool {
+    if TLS_INITIALIZED.get().is_some() {
+        return true;
+    }
     let context = unsafe { JObject::from_raw(env, ctx.as_raw().cast()) };
-    rustls_platform_verifier::android::init_with_env(env, context).is_ok()
+    if rustls_platform_verifier::android::init_with_env(env, context).is_ok() {
+        let _ = TLS_INITIALIZED.set(());
+        true
+    } else {
+        env.exception_clear();
+        false
+    }
+}
+
+/// Ensures the Android TLS verifier is initialized for the main app process.
+pub(super) fn ensure_tls() {
+    if TLS_INITIALIZED.get().is_some() {
+        return;
+    }
+    let context = ndk_context::android_context();
+    let raw_vm = context.vm();
+    let raw_ctx = context.context();
+    if raw_vm.is_null() || raw_ctx.is_null() {
+        return;
+    }
+    let vm = unsafe { JavaVM::from_raw(raw_vm.cast()) };
+    let _ = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+        let ctx = unsafe { JObject::from_raw(env, raw_ctx.cast()) };
+        let _ = init_android_tls(env, &ctx);
+        Ok(())
+    });
 }
 
 /// Fetches a snapshot on the JobService worker, including cold starts.

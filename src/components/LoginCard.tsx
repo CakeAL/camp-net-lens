@@ -1,4 +1,4 @@
-import { Text, View, effect, signal } from "nsh";
+import { Text, View, effect, platform, signal } from "nsh";
 import {
   activeAccount,
   activeProvider,
@@ -263,9 +263,10 @@ export function LoginCard(props: LoginCardProps) {
         </View>
       </If>
 
-      <View class="flex-row flex-wrap gap-2 pt-1">
+      <View class={platform.desktop ? "flex-row flex-wrap gap-2 pt-1" : "gap-2 pt-1 w-full min-w-0"}>
         <Button
           variant="primary"
+          class={platform.desktop ? "" : "w-full"}
           label="登录自助服务"
           busy={snap().loading}
           disabled={!username().trim() || !password()}
@@ -278,6 +279,7 @@ export function LoginCard(props: LoginCardProps) {
         <If when={Boolean(caps()?.portalLogin)}>
           <Button
             variant="outline"
+            class={platform.desktop ? "" : "w-full"}
             label="一键认证校园网 Wi-Fi"
             busy={isPortalBusy()}
             disabled={!username().trim() || !password()}
