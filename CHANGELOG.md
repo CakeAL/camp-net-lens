@@ -1,0 +1,26 @@
+# Changelog
+
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [2.0.0] - 2026-12-21
+
+### 新增
+- **跨平台原生重构**：基于 `ustb-wifi-tools` Rust 核心与 **NSH (Native Shell) 0.10.1** 重构，支持 Windows、macOS、iOS 与 Android 四端原生运行与自适应布局。
+- **声明式多高校配置**：支持通过 TOML 配置（`providers/*.toml`）扩展高校域名、认证步骤、WebVPN 参数与能力开关，默认内置北京科技大学（USTB）。
+- **核心校园网能力**：一键认证校园网 Wi-Fi（支持可选关闭）、校内直连 / 校外 WebVPN 隧道自动识别、多账号快速切换、套餐余额/双栈流量概览、在线设备踢下线与近期登录记录。
+- **用量与电费统计**：年度/月度账单汇总、上下线流水、热力日历、今日 IPv4/IPv6 用量拆分与宿舍电费余量/增量统计。
+- **设备管理与工具箱**：已绑定 MAC 列表管理与改名解绑（桌面端自动匹配本机 MAC）、测速站点快捷入口、双栈公网 IP 探测、IP 归属地查询与 WebVPN 链接双向转换。
+- **系统托盘与数据同步**：桌面端可配置系统托盘面板、每日自动检查 1 次更新、OneDrive 云端备份同步、旧版 `ustb-wifi-tools` `config.json` 一键迁移。
+- **Android 桌面小部件**：支持 `2×2` 紧凑尺寸与横向/纵向自由缩放，浅色/深色主题自适应，显示剩余流量、百分比胶囊、圆角进度条与总量/更新时间，点击卡片直接打开应用。
+- **Android 13+ 悬浮玻璃底栏**：采用 NSH 内置 `glassEffect: "clear interactive"`（低版本回退 `backdropFilter: blur(16px)`），支持底部安全区自适应滚动留白。
+- **开源许可与文档**：新增 `README.md`、高校适配指南并采用 GPL-3.0-or-later 许可。
+
+### 修复
+- **Android HTTPS Panic**：修复主应用启动时未初始化 `rustls-platform-verifier` 导致的 `"Expect rustls-platform-verifier to be initialized"` 崩溃（与小部件共用 `OnceLock` 幂等初始化守卫）。
+- **手机端窄屏排版溢出**：修复概览页 Hero 卡片中“退出”按钮在窄屏（约 369dp）下超出右边界的问题，并将手机端登录卡片、KPI 卡片、双线流量明细、在线终端行与快捷入口调整为紧凑自适应布局。
+- **Android 玻璃底栏发灰发闷**：将 `glassEffect` 由混入 52.5% 白色的 `regular interactive` 切换为通透折射的 `clear interactive` 并移除多余半透明遮罩层。
+- **Android 小部件交互与尺寸**：默认尺寸从 `2×3` 收紧至 `2×2`，移除认证按钮并启用 `horizontal|vertical` 缩放。
+
+### 变更
+- 升级至 NSH `0.10.1` 与最新 Rust 依赖；移除早期 iOS/macOS 小部件实验代码，保留轻量的 Android 桌面余量小部件。
+- 新增无测试步骤的多平台 GitHub Actions Release 工作流（`.github/workflows/release.yml`）。

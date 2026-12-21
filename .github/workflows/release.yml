@@ -1,0 +1,246 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.0.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  NSH_VERSION: "0.10.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-desktop:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            os: macos-latest
+            target: macos
+            arch_flag: "--arch arm64"
+            artifact: "CampNetLens-macos-arm64.tar.gz"
+          - platform: windows
+            os: windows-latest
+            target: windows
+            arch_flag: ""
+            artifact: "CampNetLens-windows-x86_64.zip"
+          - platform: linux
+            os: ubuntu-24.04
+            target: linux
+            arch_flag: ""
+            artifact: "CampNetLens-linux-x86_64.tar.gz"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev \
+            libglib2.0-dev \
+            libwebkitgtk-6.0-dev \
+            libssl-dev \
+            pkg-config
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            .nsh/rust/target
+          key: ${{ runner.os }}-cargo-${{ matrix.platform }}-${{ hashFiles('**/Cargo.lock', 'nsh.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.platform }}-
+
+      - name: Install NSH CLI (${{ env.NSH_VERSION }})
+        shell: bash
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh -s -- --version "${NSH_VERSION}"
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Package ${{ matrix.platform }}
+        shell: bash
+        run: |
+          nsh package --target "${{ matrix.target }}" ${{ matrix.arch_flag }} -o dist
+          ls -lh dist
+
+      - name: Collect release archive
+        shell: bash
+        run: |
+          mkdir -p upload
+          case "${{ matrix.platform }}" in
+            macos)
+              if [ -f dist/*.tar.gz ]; then
+                cp dist/*.tar.gz "upload/${{ matrix.artifact }}"
+              else
+                tar -czf "upload/${{ matrix.artifact }}" -C dist CampNetLens.app
+              fi
+              ;;
+            windows)
+              cp dist/*.zip "upload/${{ matrix.artifact }}"
+              ;;
+            linux)
+              cp dist/*.tar.gz "upload/${{ matrix.artifact }}"
+              ;;
+          esac
+          ls -lh upload
+
+      - name: Upload ${{ matrix.platform }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: upload/*
+          if-no-files-found: error
+
+  build-android:
+    name: Build android (arm64-v8a)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;36.0.0 ndk;27.2.12479018"
+
+      - name: Setup Rust toolchain (aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Cargo registry and Android target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            .nsh/rust/target
+          key: linux-cargo-android-${{ hashFiles('**/Cargo.lock', 'nsh.lock') }}
+          restore-keys: |
+            linux-cargo-android-
+
+      - name: Install NSH CLI (${{ env.NSH_VERSION }})
+        shell: bash
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh -s -- --version "${NSH_VERSION}"
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build Android widget AAR
+        shell: bash
+        run: ./scripts/android-widget.sh
+
+      - name: Decode Android release keystore (optional)
+        id: keystore
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.jks"
+          echo "path=${RUNNER_TEMP}/release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Package Android APK
+        shell: bash
+        env:
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p dist upload
+          if [ -n "${{ steps.keystore.outputs.path }}" ] && [ -n "${{ secrets.ANDROID_KEY_ALIAS }}" ]; then
+            nsh package --target android --abi arm64-v8a \
+              --keystore "${{ steps.keystore.outputs.path }}" \
+              --key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+              -o dist
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 or ANDROID_KEY_ALIAS not configured; signing APK with debug key."
+            nsh package --target android --abi arm64-v8a -o dist
+          fi
+          cp dist/CampNetLens.apk upload/CampNetLens-android-arm64-v8a.apk
+          ls -lh upload
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: upload/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-desktop, build-android]
+    runs-on: ubuntu-24.04
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          awk -v ver="## [${VERSION}]" '
+            index($0, ver) == 1 { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release_notes.md || true
+          if [ ! -s release_notes.md ]; then
+            echo "Release ${RELEASE_TAG}" > release_notes.md
+          fi
+          cat release_notes.md
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: CampNetLens ${{ inputs.tag || github.ref_name }}
+          body_path: release_notes.md
+          files: artifacts/*
+          draft: false
+          prerelease: false
