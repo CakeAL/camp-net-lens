@@ -22,16 +22,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macos-arm64
-            os: macos-latest
-            args: --target macos --arch arm64
+          - name: macos-aarch64
+            os: xcode-27
+            args: --target macos --arch arm64 --sign -
           - name: macos-x86_64
-            os: macos-15-intel
-            args: --target macos --arch x86_64
+            os: macos-26-intel
+            args: --target macos --arch x86_64 --sign -
           - name: windows-x86_64
             os: windows-latest
             args: --target windows
-          - name: windows-arm64
+          - name: windows-aarch64
             os: windows-11-arm
             args: --target windows
           - name: linux-x86_64
@@ -55,11 +55,18 @@ jobs:
       - name: Package
         shell: bash
         run: |
+          VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' nsh.json | head -n 1)"
           nsh package ${{ matrix.args }} -o dist
           mkdir -p upload
-          find dist -maxdepth 1 -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.dmg' \) -exec cp {} upload/ \;
+          find dist -maxdepth 1 -type f -name "CampNetLens-${VERSION}-*" -exec cp {} upload/ \;
           if [ -z "$(ls -A upload)" ] && [ -d dist/CampNetLens.app ]; then
-            tar -czf "upload/CampNetLens-${{ matrix.name }}.tar.gz" -C dist CampNetLens.app
+            tar -czf "upload/CampNetLens-${VERSION}-${{ matrix.name }}.tar.gz" -C dist CampNetLens.app
+          fi
+          COUNT="$(ls -1 upload | wc -l | tr -d ' ')"
+          if [ "$COUNT" -ne 1 ]; then
+            echo "Expected exactly 1 artifact in upload/, got $COUNT:" >&2
+            ls -la dist upload >&2
+            exit 1
           fi
           ls -lh upload
 
@@ -75,7 +82,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -95,6 +102,7 @@ jobs:
           NSH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' nsh.json | head -n 1)"
           ./scripts/android-widget.sh
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
@@ -107,7 +115,8 @@ jobs:
             nsh package --target android --abi arm64-v8a -o dist
           fi
           mkdir -p upload
-          cp dist/CampNetLens.apk upload/CampNetLens-android-arm64-v8a.apk
+          cp dist/CampNetLens.apk "upload/CampNetLens-${VERSION}-android-arm64-v8a.apk"
+          ls -lh upload
 
       - uses: actions/upload-artifact@v4
         with:
@@ -117,7 +126,7 @@ jobs:
 
   ios:
     name: ios-arm64
-    runs-on: macos-latest
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +144,7 @@ jobs:
           IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
           IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
         run: |
+          VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' nsh.json | head -n 1)"
           mkdir -p dist upload
           if [ -n "$IOS_CERT_P12_BASE64" ] && [ -n "$IOS_PROFILE_BASE64" ] && [ -n "$IOS_SIGN_IDENTITY" ]; then
             KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
@@ -150,16 +160,16 @@ jobs:
             security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PWD" "$KEYCHAIN"
             security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
             nsh package --target ios --sign "$IOS_SIGN_IDENTITY" --profile "$PROFILE" -o dist
-            cp dist/*.ipa upload/CampNetLens-ios-arm64.ipa
+            cp dist/*.ipa "upload/CampNetLens-${VERSION}-ios-arm64.ipa"
           else
             echo "::warning::iOS signing secrets not set; packaging unsigned IPA for sideloading."
             nsh package --target ios -o dist
             if ls dist/*.ipa >/dev/null 2>&1; then
-              cp dist/*.ipa upload/CampNetLens-ios-unsigned.ipa
+              cp dist/*.ipa "upload/CampNetLens-${VERSION}-ios-unsigned.ipa"
             elif [ -d dist/CampNetLens.app ]; then
               mkdir -p "$RUNNER_TEMP/ipa/Payload"
               cp -R dist/CampNetLens.app "$RUNNER_TEMP/ipa/Payload/"
-              (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/upload/CampNetLens-ios-unsigned.ipa" Payload)
+              (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/upload/CampNetLens-${VERSION}-ios-unsigned.ipa" Payload)
             else
               echo "No iOS artifact produced in dist/" >&2
               ls -la dist
@@ -186,14 +196,43 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Prepare notes & checksums
+      - name: Prepare release page & checksums
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           VER="${RELEASE_TAG#v}"
-          awk -v h="## [${VER}]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > notes.md || true
-          [ -s notes.md ] || echo "Release ${RELEASE_TAG}" > notes.md
+          IOS_FILE="$(ls artifacts | grep -E "^CampNetLens-${VER}-ios-.*\.ipa$" | head -n 1 || true)"
+          if echo "$IOS_FILE" | grep -q "unsigned"; then
+            IOS_NOTE="未签名，需使用 AltStore / Sideloadly / 巨魔自签侧载"
+          else
+            IOS_NOTE="已签名正式 IPA"
+          fi
+          cat > notes.md <<EOF
+          ## 下载指南
+
+          | 平台 / 架构 | 安装包 | 说明 |
+          | :--- | :--- | :--- |
+          | **macOS（Apple Silicon / M 系列）** | \`CampNetLens-${VER}-macos-aarch64.tar.gz\` | macOS 27 构建（Ad-hoc 签名） |
+          | **macOS（Intel / x86_64）** | \`CampNetLens-${VER}-macos-x86_64.tar.gz\` | macOS 26 构建（Ad-hoc 签名） |
+          | **Windows（x86_64 / 主流 PC）** | \`CampNetLens-${VER}-windows-x86_64.zip\` | 解压后运行 \`CampNetLens.exe\` |
+          | **Windows（ARM64）** | \`CampNetLens-${VER}-windows-aarch64.zip\` | 适用于骁龙等 ARM 笔记本 |
+          | **Linux（x86_64）** | \`CampNetLens-${VER}-linux-x86_64.tar.gz\` | 需 GTK 4.14+ |
+          | **Android（ARM64 / 主流手机）** | \`CampNetLens-${VER}-android-arm64-v8a.apk\` | 含 2×2 剩余流量桌面小部件 |
+          | **iOS（ARM64）** | \`${IOS_FILE}\` | ${IOS_NOTE} |
+          | **校验文件** | \`SHA256SUMS.txt\` | 所有安装包的 SHA-256 校验值 |
+
+          > **macOS 首次打开提示**：若提示“已损坏”或无法验证开发者，将 \`CampNetLens.app\` 拖入「应用程序」后在终端执行：
+          > \`\`\`sh
+          > xattr -cr /Applications/CampNetLens.app
+          > \`\`\`
+
+          ---
+
+          EOF
+          awk -v h="## [${VER}]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md >> notes.md || true
+          cat notes.md
           (cd artifacts && sha256sum * > SHA256SUMS.txt)
+          ls -lh artifacts
 
       - uses: softprops/action-gh-release@v2
         with:
