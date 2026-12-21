@@ -235,77 +235,152 @@ export function DevicesPage() {
                 />
               }
             >
-              <List
-                each={boundMacsState()}
-                keyExtractor={(item) => item.id}
-                class="h-72"
-              >
-                {(item) => (
-                  <View
-                    class={`py-3 pr-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
-                      isLocalMac(item().mac) ? "bg-primary/15 border-l-4 border-l-primary pl-1" : "pl-2"
-                    }`}
-                  >
-                    <View class="flex-1 min-w-52 max-w-full gap-0.5">
-                      <View class="flex-row flex-wrap items-center gap-2">
-                        <Text class="text-sm font-medium text-foreground">
-                          {item().alias || item().deviceType || item().mac}
-                        </Text>
-                        <Badge
-                          label={item().online ? "在线" : "离线"}
-                          variant={item().online ? "success" : "outline"}
-                        />
-                        <If when={isLocalMac(item().mac)}>
-                          <Badge label="本机" variant="primary" />
-                        </If>
-                        <If when={item().isDumb}>
-                          <Badge label="哑终端" variant="neutral" />
-                        </If>
-                      </View>
-                      <Text class={isLocalMac(item().mac) ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
-                        {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${normalizeDateText(item().lastLogin) || "--"})`}
-                      </Text>
-                    </View>
+              <If
+                when={platform.desktop}
+                else={
+                  <View class="w-full min-w-0">
+                    <Each of={boundMacsState()}>
+                      {(item) => (
+                        <View
+                          class={`py-3 pr-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
+                            isLocalMac(item().mac) ? "bg-primary/15 border-l-4 border-l-primary pl-1" : "pl-2"
+                          }`}
+                        >
+                          <View class="flex-1 min-w-0 gap-0.5">
+                            <View class="flex-row flex-wrap items-center gap-2">
+                              <Text class="text-sm font-medium text-foreground shrink min-w-0">
+                                {item().alias || item().deviceType || item().mac}
+                              </Text>
+                              <Badge
+                                label={item().online ? "在线" : "离线"}
+                                variant={item().online ? "success" : "outline"}
+                              />
+                              <If when={isLocalMac(item().mac)}>
+                                <Badge label="本机" variant="primary" />
+                              </If>
+                              <If when={item().isDumb}>
+                                <Badge label="哑终端" variant="neutral" />
+                              </If>
+                            </View>
+                            <Text class={isLocalMac(item().mac) ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
+                              {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${normalizeDateText(item().lastLogin) || "--"})`}
+                            </Text>
+                          </View>
 
-                    <View class="flex-row items-center gap-1.5">
-                      <If when={Boolean(caps()?.macRename)}>
+                          <View class="flex-row items-center gap-1.5 shrink-0">
+                            <If when={Boolean(caps()?.macRename)}>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                label="改名"
+                                disabled={!authed()}
+                                onPress={() => {
+                                  const device = item();
+                                  aliasInput.set(
+                                    !device.alias.trim() && isLocalMac(device.mac) ? computerName() : device.alias,
+                                  );
+                                  editingMac.set(device);
+                                }}
+                              >
+                                <Icon name="pencil" size={13} tone="foreground" />
+                              </Button>
+                            </If>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              label="解绑"
+                              disabled={!authed()}
+                              onPress={async () => {
+                                const ok = await confirmAlert({
+                                  title: "解绑设备 MAC",
+                                  description: `确定解绑 ${item().mac} (${item().alias || "未命名"}) 吗？`,
+                                });
+                                if (ok) {
+                                  await unbindBoundMac(item().mac);
+                                }
+                              }}
+                            >
+                              <Icon name="trash-2" size={13} tone="destructive" />
+                            </Button>
+                          </View>
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                }
+              >
+                <List
+                  each={boundMacsState()}
+                  keyExtractor={(item) => item.id}
+                  class="h-72"
+                >
+                  {(item) => (
+                    <View
+                      class={`py-3 pr-2 border-b border-border flex-row flex-wrap items-center justify-between gap-2 ${
+                        isLocalMac(item().mac) ? "bg-primary/15 border-l-4 border-l-primary pl-1" : "pl-2"
+                      }`}
+                    >
+                      <View class="flex-1 min-w-52 max-w-full gap-0.5">
+                        <View class="flex-row flex-wrap items-center gap-2">
+                          <Text class="text-sm font-medium text-foreground">
+                            {item().alias || item().deviceType || item().mac}
+                          </Text>
+                          <Badge
+                            label={item().online ? "在线" : "离线"}
+                            variant={item().online ? "success" : "outline"}
+                          />
+                          <If when={isLocalMac(item().mac)}>
+                            <Badge label="本机" variant="primary" />
+                          </If>
+                          <If when={item().isDumb}>
+                            <Badge label="哑终端" variant="neutral" />
+                          </If>
+                        </View>
+                        <Text class={isLocalMac(item().mac) ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
+                          {`${item().mac} · 最近 IP ${item().lastIp || "--"} (${normalizeDateText(item().lastLogin) || "--"})`}
+                        </Text>
+                      </View>
+
+                      <View class="flex-row items-center gap-1.5">
+                        <If when={Boolean(caps()?.macRename)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            label="改名"
+                            disabled={!authed()}
+                            onPress={() => {
+                              const device = item();
+                              aliasInput.set(
+                                !device.alias.trim() && isLocalMac(device.mac) ? computerName() : device.alias,
+                              );
+                              editingMac.set(device);
+                            }}
+                          >
+                            <Icon name="pencil" size={13} tone="foreground" />
+                          </Button>
+                        </If>
                         <Button
                           size="sm"
-                          variant="outline"
-                          label="改名"
+                          variant="ghost"
+                          label="解绑"
                           disabled={!authed()}
-                          onPress={() => {
-                            const device = item();
-                            aliasInput.set(
-                              !device.alias.trim() && isLocalMac(device.mac) ? computerName() : device.alias,
-                            );
-                            editingMac.set(device);
+                          onPress={async () => {
+                            const ok = await confirmAlert({
+                              title: "解绑设备 MAC",
+                              description: `确定解绑 ${item().mac} (${item().alias || "未命名"}) 吗？`,
+                            });
+                            if (ok) {
+                              await unbindBoundMac(item().mac);
+                            }
                           }}
                         >
-                          <Icon name="pencil" size={13} tone="foreground" />
+                          <Icon name="trash-2" size={13} tone="destructive" />
                         </Button>
-                      </If>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        label="解绑"
-                        disabled={!authed()}
-                        onPress={async () => {
-                          const ok = await confirmAlert({
-                            title: "解绑设备 MAC",
-                            description: `确定解绑 ${item().mac} (${item().alias || "未命名"}) 吗？`,
-                          });
-                          if (ok) {
-                            await unbindBoundMac(item().mac);
-                          }
-                        }}
-                      >
-                        <Icon name="trash-2" size={13} tone="destructive" />
-                      </Button>
+                      </View>
                     </View>
-                  </View>
-                )}
-              </List>
+                  )}
+                </List>
+              </If>
             </If>
           </Card>
         </If>

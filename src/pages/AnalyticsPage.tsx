@@ -134,6 +134,8 @@ export function AnalyticsPage() {
   const selectedMetric = signal<MonthlyMetricKey>("ipv4_down");
   const selectedDay = signal<number | null>(now.getDate());
   const usageDetailOpen = signal(false);
+  const showAllLogs = signal(false);
+  const showAllReadings = signal(false);
 
   const rangeMode = signal(false);
   const singleDate = signal(todayLocalIso());
@@ -640,44 +642,95 @@ export function AnalyticsPage() {
                   />
                 }
               >
-                <List
-                  each={onlineLogsState()?.entries ?? []}
-                  keyExtractor={(e) => e.id}
-                  class="h-80"
-                >
-                  {(entry) => (
-                    <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
-                      <View class="flex-1 min-w-0 gap-0.5">
-                        <Text class="text-xs font-medium text-foreground">
-                          {(() => {
-                            const startMs = entry().loginTimeMs;
-                            const endMs = entry().logoutTimeMs || startMs;
-                            if (!startMs || startMs <= 0) {
-                              return "--";
-                            }
-                            const sameDay =
-                              formatLocalDateIso(new Date(startMs)) ===
-                              formatLocalDateIso(new Date(endMs));
-                            return `${formatLocalDateTime(startMs)} → ${
-                              sameDay ? formatLocalTime(endMs) : formatLocalDateTime(endMs)
-                            }`;
-                          })()}
-                        </Text>
-                        <Text class="text-[11px] text-muted-foreground">
-                          {`IPv4: ${entry().ipv4Addr || "--"} (${formatFlowMb(entry().ipv4DownMb)}⬇/${formatFlowMb(entry().ipv4UpMb)}⬆) · IPv6: ${entry().ipv6Addr || "--"}`}
-                        </Text>
-                      </View>
-                      <View class="items-end gap-0.5">
-                        <Text class="text-xs font-semibold text-foreground">
-                          {formatFlowMb(entry().totalFlowMb)}
-                        </Text>
-                        <Text class="text-[11px] text-muted-foreground">
-                          {`${entry().durationMin.toFixed(0)} 分钟 · ¥${entry().costMoney.toFixed(2)}`}
-                        </Text>
-                      </View>
+                <If
+                  when={platform.desktop}
+                  else={
+                    <View class="w-full min-w-0 gap-2">
+                      <Each of={showAllLogs() ? (onlineLogsState()?.entries ?? []) : (onlineLogsState()?.entries ?? []).slice(0, 30)}>
+                        {(entry) => (
+                          <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
+                            <View class="flex-1 min-w-0 gap-0.5">
+                              <Text class="text-xs font-medium text-foreground">
+                                {(() => {
+                                  const startMs = entry().loginTimeMs;
+                                  const endMs = entry().logoutTimeMs || startMs;
+                                  if (!startMs || startMs <= 0) {
+                                    return "--";
+                                  }
+                                  const sameDay =
+                                    formatLocalDateIso(new Date(startMs)) ===
+                                    formatLocalDateIso(new Date(endMs));
+                                  return `${formatLocalDateTime(startMs)} → ${
+                                    sameDay ? formatLocalTime(endMs) : formatLocalDateTime(endMs)
+                                  }`;
+                                })()}
+                              </Text>
+                              <Text class="text-[11px] text-muted-foreground">
+                                {`IPv4: ${entry().ipv4Addr || "--"} (${formatFlowMb(entry().ipv4DownMb)}⬇/${formatFlowMb(entry().ipv4UpMb)}⬆) · IPv6: ${entry().ipv6Addr || "--"}`}
+                              </Text>
+                            </View>
+                            <View class="items-end gap-0.5 shrink-0">
+                              <Text class="text-xs font-semibold text-foreground">
+                                {formatFlowMb(entry().totalFlowMb)}
+                              </Text>
+                              <Text class="text-[11px] text-muted-foreground">
+                                {`${entry().durationMin.toFixed(0)} 分钟 · ¥${entry().costMoney.toFixed(2)}`}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                      </Each>
+                      <If when={!showAllLogs() && (onlineLogsState()?.entries.length ?? 0) > 30}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          class="w-full"
+                          label={`展开全部 (${onlineLogsState()?.entries.length ?? 0} 条)`}
+                          onPress={() => showAllLogs.set(true)}
+                        />
+                      </If>
                     </View>
-                  )}
-                </List>
+                  }
+                >
+                  <List
+                    each={onlineLogsState()?.entries ?? []}
+                    keyExtractor={(e) => e.id}
+                    class="h-80"
+                  >
+                    {(entry) => (
+                      <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
+                        <View class="flex-1 min-w-0 gap-0.5">
+                          <Text class="text-xs font-medium text-foreground">
+                            {(() => {
+                              const startMs = entry().loginTimeMs;
+                              const endMs = entry().logoutTimeMs || startMs;
+                              if (!startMs || startMs <= 0) {
+                                return "--";
+                              }
+                              const sameDay =
+                                formatLocalDateIso(new Date(startMs)) ===
+                                formatLocalDateIso(new Date(endMs));
+                              return `${formatLocalDateTime(startMs)} → ${
+                                sameDay ? formatLocalTime(endMs) : formatLocalDateTime(endMs)
+                              }`;
+                            })()}
+                          </Text>
+                          <Text class="text-[11px] text-muted-foreground">
+                            {`IPv4: ${entry().ipv4Addr || "--"} (${formatFlowMb(entry().ipv4DownMb)}⬇/${formatFlowMb(entry().ipv4UpMb)}⬆) · IPv6: ${entry().ipv6Addr || "--"}`}
+                          </Text>
+                        </View>
+                        <View class="items-end gap-0.5">
+                          <Text class="text-xs font-semibold text-foreground">
+                            {formatFlowMb(entry().totalFlowMb)}
+                          </Text>
+                          <Text class="text-[11px] text-muted-foreground">
+                            {`${entry().durationMin.toFixed(0)} 分钟 · ¥${entry().costMoney.toFixed(2)}`}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                  </List>
+                </If>
               </If>
             </Card>
           </View>
@@ -744,32 +797,62 @@ export function AnalyticsPage() {
                     accessibilityLabel="月度流量消费柱状图"
                   />
 
-                  <List
-                    each={yearlyBillState()?.months ?? []}
-                    keyExtractor={(m) => m.id}
-                    class="h-64"
-                  >
-                    {(m) => (
-                      <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
-                        <View class="gap-0.5">
-                          <Text class="text-sm font-medium text-foreground">
-                            {`${m().month} 月 · ${m().userType || "标准套餐"}`}
-                          </Text>
-                          <Text class="text-xs text-muted-foreground">
-                            {`时长 ${(m().usedTimeMin / 60).toFixed(1)} 小时`}
-                          </Text>
-                        </View>
-                        <View class="items-end gap-0.5">
-                          <Text class="text-sm font-semibold text-foreground">
-                            {formatFlowMb(m().usedFlowMb)}
-                          </Text>
-                          <Text class="text-xs text-muted-foreground">
-                            {`基础 ¥${m().baseMoney.toFixed(2)} · 额外 ¥${m().usedMoney.toFixed(2)}`}
-                          </Text>
-                        </View>
+                  <If
+                    when={platform.desktop}
+                    else={
+                      <View class="w-full min-w-0">
+                        <Each of={yearlyBillState()?.months ?? []}>
+                          {(m) => (
+                            <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
+                              <View class="gap-0.5">
+                                <Text class="text-sm font-medium text-foreground">
+                                  {`${m().month} 月 · ${m().userType || "标准套餐"}`}
+                                </Text>
+                                <Text class="text-xs text-muted-foreground">
+                                  {`时长 ${(m().usedTimeMin / 60).toFixed(1)} 小时`}
+                                </Text>
+                              </View>
+                              <View class="items-end gap-0.5 shrink-0">
+                                <Text class="text-sm font-semibold text-foreground">
+                                  {formatFlowMb(m().usedFlowMb)}
+                                </Text>
+                                <Text class="text-xs text-muted-foreground">
+                                  {`基础 ¥${m().baseMoney.toFixed(2)} · 额外 ¥${m().usedMoney.toFixed(2)}`}
+                                </Text>
+                              </View>
+                            </View>
+                          )}
+                        </Each>
                       </View>
-                    )}
-                  </List>
+                    }
+                  >
+                    <List
+                      each={yearlyBillState()?.months ?? []}
+                      keyExtractor={(m) => m.id}
+                      class="h-64"
+                    >
+                      {(m) => (
+                        <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-2">
+                          <View class="gap-0.5">
+                            <Text class="text-sm font-medium text-foreground">
+                              {`${m().month} 月 · ${m().userType || "标准套餐"}`}
+                            </Text>
+                            <Text class="text-xs text-muted-foreground">
+                              {`时长 ${(m().usedTimeMin / 60).toFixed(1)} 小时`}
+                            </Text>
+                          </View>
+                          <View class="items-end gap-0.5">
+                            <Text class="text-sm font-semibold text-foreground">
+                              {formatFlowMb(m().usedFlowMb)}
+                            </Text>
+                            <Text class="text-xs text-muted-foreground">
+                              {`基础 ¥${m().baseMoney.toFixed(2)} · 额外 ¥${m().usedMoney.toFixed(2)}`}
+                            </Text>
+                          </View>
+                        </View>
+                      )}
+                    </List>
+                  </If>
                 </View>
               </If>
             </Card>
@@ -838,22 +921,51 @@ export function AnalyticsPage() {
                   accessibilityLabel="宿舍剩余电量折线图"
                 />
 
-                <List
-                  each={electricLedgerState()?.readings ?? []}
-                  keyExtractor={(r) => r.id}
-                  class="h-56"
-                >
-                  {(r) => (
-                    <View class="py-2 px-1 border-b border-border flex-row items-center justify-between">
-                      <Text class="text-xs font-medium text-foreground">
-                        {normalizeDateText(r().date) || "--"}
-                      </Text>
-                      <Text class="text-xs text-muted-foreground">
-                        {`余 ${r().remainKwh.toFixed(1)} 度 · 日均 ${r().dailyAverageKwh.toFixed(2)} 度`}
-                      </Text>
+                <If
+                  when={platform.desktop}
+                  else={
+                    <View class="w-full min-w-0 gap-2">
+                      <Each of={showAllReadings() ? (electricLedgerState()?.readings ?? []) : (electricLedgerState()?.readings ?? []).slice(0, 30)}>
+                        {(r) => (
+                          <View class="py-2 px-1 border-b border-border flex-row items-center justify-between">
+                            <Text class="text-xs font-medium text-foreground">
+                              {normalizeDateText(r().date) || "--"}
+                            </Text>
+                            <Text class="text-xs text-muted-foreground">
+                              {`余 ${r().remainKwh.toFixed(1)} 度 · 日均 ${r().dailyAverageKwh.toFixed(2)} 度`}
+                            </Text>
+                          </View>
+                        )}
+                      </Each>
+                      <If when={!showAllReadings() && (electricLedgerState()?.readings.length ?? 0) > 30}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          class="w-full"
+                          label={`展开全部 (${electricLedgerState()?.readings.length ?? 0} 条)`}
+                          onPress={() => showAllReadings.set(true)}
+                        />
+                      </If>
                     </View>
-                  )}
-                </List>
+                  }
+                >
+                  <List
+                    each={electricLedgerState()?.readings ?? []}
+                    keyExtractor={(r) => r.id}
+                    class="h-56"
+                  >
+                    {(r) => (
+                      <View class="py-2 px-1 border-b border-border flex-row items-center justify-between">
+                        <Text class="text-xs font-medium text-foreground">
+                          {normalizeDateText(r().date) || "--"}
+                        </Text>
+                        <Text class="text-xs text-muted-foreground">
+                          {`余 ${r().remainKwh.toFixed(1)} 度 · 日均 ${r().dailyAverageKwh.toFixed(2)} 度`}
+                        </Text>
+                      </View>
+                    )}
+                  </List>
+                </If>
               </View>
             </If>
           </Card>

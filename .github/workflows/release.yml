@@ -14,233 +14,131 @@ on:
 permissions:
   contents: write
 
-env:
-  NSH_VERSION: "0.10.1"
-  CARGO_TERM_COLOR: always
-
 jobs:
-  build-desktop:
-    name: Build ${{ matrix.platform }}
+  desktop:
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos
+          - name: macos-arm64
             os: macos-latest
-            target: macos
-            arch_flag: "--arch arm64"
-            artifact: "CampNetLens-macos-arm64.tar.gz"
-          - platform: windows
+            args: --target macos --arch arm64
+          - name: macos-x86_64
+            os: macos-15-intel
+            args: --target macos --arch x86_64
+          - name: windows-x86_64
             os: windows-latest
-            target: windows
-            arch_flag: ""
-            artifact: "CampNetLens-windows-x86_64.zip"
-          - platform: linux
+            args: --target windows
+          - name: windows-arm64
+            os: windows-11-arm
+            args: --target windows
+          - name: linux-x86_64
             os: ubuntu-24.04
-            target: linux
-            arch_flag: ""
-            artifact: "CampNetLens-linux-x86_64.tar.gz"
+            args: --target linux
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.10.1"
 
-      - name: Install Linux system dependencies
-        if: matrix.platform == 'linux'
+      - name: Install Linux deps
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libgtk-4-dev \
-            libglib2.0-dev \
-            libwebkitgtk-6.0-dev \
-            libssl-dev \
-            pkg-config
+            libgtk-4-dev libglib2.0-dev libwebkitgtk-6.0-dev libssl-dev pkg-config
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo registry and target
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-            .nsh/rust/target
-          key: ${{ runner.os }}-cargo-${{ matrix.platform }}-${{ hashFiles('**/Cargo.lock', 'nsh.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-${{ matrix.platform }}-
-
-      - name: Install NSH CLI (${{ env.NSH_VERSION }})
+      - name: Package
         shell: bash
         run: |
-          curl -fsSL https://nsh.dev/install.sh | sh -s -- --version "${NSH_VERSION}"
-          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Package ${{ matrix.platform }}
-        shell: bash
-        run: |
-          nsh package --target "${{ matrix.target }}" ${{ matrix.arch_flag }} -o dist
-          ls -lh dist
-
-      - name: Collect release archive
-        shell: bash
-        run: |
+          nsh package ${{ matrix.args }} -o dist
           mkdir -p upload
-          case "${{ matrix.platform }}" in
-            macos)
-              if [ -f dist/*.tar.gz ]; then
-                cp dist/*.tar.gz "upload/${{ matrix.artifact }}"
-              else
-                tar -czf "upload/${{ matrix.artifact }}" -C dist CampNetLens.app
-              fi
-              ;;
-            windows)
-              cp dist/*.zip "upload/${{ matrix.artifact }}"
-              ;;
-            linux)
-              cp dist/*.tar.gz "upload/${{ matrix.artifact }}"
-              ;;
-          esac
+          find dist -maxdepth 1 -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.dmg' \) -exec cp {} upload/ \;
+          if [ -z "$(ls -A upload)" ] && [ -d dist/CampNetLens.app ]; then
+            tar -czf "upload/CampNetLens-${{ matrix.name }}.tar.gz" -C dist CampNetLens.app
+          fi
           ls -lh upload
 
-      - name: Upload ${{ matrix.platform }} artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.platform }}
+          name: ${{ matrix.name }}
           path: upload/*
           if-no-files-found: error
 
-  build-android:
-    name: Build android (arm64-v8a)
+  android:
+    name: android-arm64-v8a
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-35 build-tools;36.0.0 ndk;27.2.12479018"
-
-      - name: Setup Rust toolchain (aarch64-linux-android)
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-
-      - name: Cache Cargo registry and Android target
-        uses: actions/cache@v4
+      - uses: native-shell/setup-nsh@v1
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-            .nsh/rust/target
-          key: linux-cargo-android-${{ hashFiles('**/Cargo.lock', 'nsh.lock') }}
-          restore-keys: |
-            linux-cargo-android-
+          version: "0.10.1"
 
-      - name: Install NSH CLI (${{ env.NSH_VERSION }})
-        shell: bash
-        run: |
-          curl -fsSL https://nsh.dev/install.sh | sh -s -- --version "${NSH_VERSION}"
-          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Build Android widget AAR
-        shell: bash
-        run: ./scripts/android-widget.sh
-
-      - name: Decode Android release keystore (optional)
-        id: keystore
-        if: env.ANDROID_KEYSTORE_BASE64 != ''
+      - name: Build widget & package APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        shell: bash
-        run: |
-          echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.jks"
-          echo "path=${RUNNER_TEMP}/release.jks" >> "$GITHUB_OUTPUT"
-
-      - name: Package Android APK
-        shell: bash
-        env:
           NSH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          mkdir -p dist upload
-          if [ -n "${{ steps.keystore.outputs.path }}" ] && [ -n "${{ secrets.ANDROID_KEY_ALIAS }}" ]; then
+          ./scripts/android-widget.sh
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
             nsh package --target android --abi arm64-v8a \
-              --keystore "${{ steps.keystore.outputs.path }}" \
-              --key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+              --keystore "$RUNNER_TEMP/release.jks" \
+              --key-alias "$ANDROID_KEY_ALIAS" \
               -o dist
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 or ANDROID_KEY_ALIAS not configured; signing APK with debug key."
+            echo "::warning::Signing secrets not set; using debug keystore."
             nsh package --target android --abi arm64-v8a -o dist
           fi
+          mkdir -p upload
           cp dist/CampNetLens.apk upload/CampNetLens-android-arm64-v8a.apk
-          ls -lh upload
 
-      - name: Upload Android artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: release-android
+          name: android-arm64-v8a
           path: upload/*
           if-no-files-found: error
 
-  publish-release:
-    name: Publish GitHub Release
-    needs: [build-desktop, build-android]
+  release:
+    needs: [desktop, android]
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download all release artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
-      - name: Extract release notes from CHANGELOG.md
-        id: notes
-        shell: bash
+      - name: Prepare notes & checksums
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          VERSION="${RELEASE_TAG#v}"
-          awk -v ver="## [${VERSION}]" '
-            index($0, ver) == 1 { found=1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md > release_notes.md || true
-          if [ ! -s release_notes.md ]; then
-            echo "Release ${RELEASE_TAG}" > release_notes.md
-          fi
-          cat release_notes.md
+          VER="${RELEASE_TAG#v}"
+          awk -v h="## [${VER}]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "Release ${RELEASE_TAG}" > notes.md
+          (cd artifacts && sha256sum * > SHA256SUMS.txt)
 
-      - name: Generate SHA-256 checksums
-        shell: bash
-        run: |
-          cd artifacts
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Create or update GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: CampNetLens ${{ inputs.tag || github.ref_name }}
-          body_path: release_notes.md
+          body_path: notes.md
           files: artifacts/*
-          draft: false
-          prerelease: false

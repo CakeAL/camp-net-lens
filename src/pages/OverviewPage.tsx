@@ -351,32 +351,62 @@ export function OverviewPage() {
                   />
                 }
               >
-                <List
-                  each={dash()?.recentHistory ?? []}
-                  keyExtractor={(item) => item.id}
-                  class="h-64"
-                >
-                  {(item) => (
-                    <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-3">
-                      <View class="flex-1 min-w-0 gap-0.5">
-                        <Text class="text-xs font-medium text-foreground">
-                          {`${formatTimestampMs(item().loginTimeMs)} · ${item().ip}`}
-                        </Text>
-                        <Text class="text-[11px] text-muted-foreground">
-                          {`${item().deviceType || "终端"} · MAC ${item().mac || "--"}`}
-                        </Text>
-                      </View>
-                      <View class="items-end gap-0.5">
-                        <Text class="text-xs font-semibold text-foreground">
-                          {formatFlowMb(item().usedFlowMb)}
-                        </Text>
-                        <Text class="text-[11px] text-muted-foreground">
-                          {`${item().durationMin.toFixed(0)} 分钟 · ¥${item().costMoney.toFixed(2)}`}
-                        </Text>
-                      </View>
+                <If
+                  when={platform.desktop}
+                  else={
+                    <View class="w-full min-w-0">
+                      <Each of={dash()?.recentHistory ?? []}>
+                        {(item) => (
+                          <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-3">
+                            <View class="flex-1 min-w-0 gap-0.5">
+                              <Text class="text-xs font-medium text-foreground">
+                                {`${formatTimestampMs(item().loginTimeMs)} · ${item().ip}`}
+                              </Text>
+                              <Text class="text-[11px] text-muted-foreground">
+                                {`${item().deviceType || "终端"} · MAC ${item().mac || "--"}`}
+                              </Text>
+                            </View>
+                            <View class="items-end gap-0.5 shrink-0">
+                              <Text class="text-xs font-semibold text-foreground">
+                                {formatFlowMb(item().usedFlowMb)}
+                              </Text>
+                              <Text class="text-[11px] text-muted-foreground">
+                                {`${item().durationMin.toFixed(0)} 分钟 · ¥${item().costMoney.toFixed(2)}`}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                      </Each>
                     </View>
-                  )}
-                </List>
+                  }
+                >
+                  <List
+                    each={dash()?.recentHistory ?? []}
+                    keyExtractor={(item) => item.id}
+                    class="h-64"
+                  >
+                    {(item) => (
+                      <View class="py-2.5 px-1 border-b border-border flex-row items-center justify-between gap-3">
+                        <View class="flex-1 min-w-0 gap-0.5">
+                          <Text class="text-xs font-medium text-foreground">
+                            {`${formatTimestampMs(item().loginTimeMs)} · ${item().ip}`}
+                          </Text>
+                          <Text class="text-[11px] text-muted-foreground">
+                            {`${item().deviceType || "终端"} · MAC ${item().mac || "--"}`}
+                          </Text>
+                        </View>
+                        <View class="items-end gap-0.5">
+                          <Text class="text-xs font-semibold text-foreground">
+                            {formatFlowMb(item().usedFlowMb)}
+                          </Text>
+                          <Text class="text-[11px] text-muted-foreground">
+                            {`${item().durationMin.toFixed(0)} 分钟 · ¥${item().costMoney.toFixed(2)}`}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                  </List>
+                </If>
               </If>
             </Card>
           </View>
