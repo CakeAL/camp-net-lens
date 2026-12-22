@@ -1,7 +1,12 @@
 import { View, appInfo, effect, mount, platform } from "nsh";
 import { Application, Window, isAvailable as desktopAvailable } from "nsh/desktop";
 import { desktopWindowChrome } from "./src/theme/windowChrome";
-import { watchTray, trayEnabled } from "./src/components/TrayPanel";
+import {
+  closeMainWindow,
+  mainWindowOpen,
+  trayEnabled,
+  watchTray,
+} from "./src/components/TrayPanel";
 import { DesktopShell } from "./src/components/DesktopShell";
 import { MobileShell } from "./src/components/MobileShell";
 import { AboutPage } from "./src/pages/AboutPage";
@@ -45,18 +50,6 @@ const mainWindowChrome = () => desktopWindowChrome(platform.os, appSettings().wi
 const translucencyEnabled = () => mainWindowChrome().backdrop !== "none";
 
 export function App() {
-  watchTray();
-  watchElectricity();
-  watchDailyUsage();
-  effect(() => {
-    if (appInfo().development) return;
-    queueMicrotask(() => void checkAppUpdate(true));
-    // The persisted one-day throttle (`SettingsStore::record_update_check`) keeps this to one
-    // actual check per day; the hourly tick just catches the due moment promptly.
-    const timer = setInterval(() => void checkAppUpdate(true), 60 * 60 * 1000);
-    return () => clearInterval(timer);
-  });
-
   return (
     <View
       class={translucencyEnabled() ? "flex-1 bg-transparent" : "flex-1 bg-background"}
@@ -73,34 +66,58 @@ export function App() {
   );
 }
 
+function Root() {
+  // Keep tray, background watchers, and update checks alive even when the main window is closed.
+  watchTray();
+  watchElectricity();
+  watchDailyUsage();
+  effect(() => {
+    if (!desktopAvailable) return;
+    Application.setQuitMode(trayEnabled() ? "explicit" : "lastWindowClosed");
+  });
+  effect(() => {
+    if (appInfo().development) return;
+    queueMicrotask(() => void checkAppUpdate(true));
+    // The persisted one-day throttle (`SettingsStore::record_update_check`) keeps this to one
+    // actual check per day; the hourly tick just catches the due moment promptly.
+    const timer = setInterval(() => void checkAppUpdate(true), 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  });
+
+  return (
+    <If when={mainWindowOpen()}>
+      <Window
+        id="main"
+        closeOnPress={false}
+        onClosePress={() => {
+          if (trayEnabled()) closeMainWindow();
+          else Application.quit();
+        }}
+        title="CampNetLens"
+        titleBar={{
+          style: "hidden",
+          height: 44,
+          controlsOffset: platform.os === "macos" ? { x: 15, y: 15 } : undefined,
+        }}
+        transparent={mainWindowChrome().transparent}
+        backdrop={mainWindowChrome().backdrop}
+        shadow={true}
+        defaultSize={{ width: 1120, height: 740 }}
+        minSize={{ width: 780, height: 520 }}
+      >
+        {App}
+      </Window>
+    </If>
+  );
+}
+
 // Bootstrap once per loaded bundle, outside the component's reactive run. Session snapshots and
 // settings mirror signals are written here before the first paint and after async loads.
 ensureSession();
 void bootstrapAppSettings();
 
 if (desktopAvailable) {
-  Application.setQuitMode("lastWindowClosed");
+  Application.setQuitMode("explicit");
 }
 
-mount(() => (
-  <Window
-    id="main"
-    closeOnPress={!trayEnabled()}
-    onClosePress={() => {
-      if (trayEnabled()) Window.get("main")?.hide();
-    }}
-    title="CampNetLens"
-    titleBar={{
-      style: "hidden",
-      height: 44,
-      controlsOffset: platform.os === "macos" ? { x: 15, y: 15 } : undefined,
-    }}
-    transparent={mainWindowChrome().transparent}
-    backdrop={mainWindowChrome().backdrop}
-    shadow={true}
-    defaultSize={{ width: 1120, height: 740 }}
-    minSize={{ width: 780, height: 520 }}
-  >
-    {App}
-  </Window>
-));
+mount(() => <Root />);

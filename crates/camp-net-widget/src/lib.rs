@@ -130,23 +130,32 @@ fn lock(dir: &Path) -> std::io::Result<fs::File> {
     Ok(file)
 }
 
-async fn fetch(req: &Request) -> Option<(f64, f64)> {
-    let account = req.account.as_ref()?;
-    let cfg = ProviderConfig::from_toml_str(&req.provider).ok()?;
+async fn fetch(req: &Request) -> Result<(f64, f64), &'static str> {
+    let account = req.account.as_ref().ok_or("请打开应用保存账号")?;
+    let cfg = ProviderConfig::from_toml_str(&req.provider).map_err(|_| "配置无效")?;
     if !cfg.capabilities.self_service {
-        return None;
+        return Err("不支持查询");
     }
-    let vpn = cfg.capabilities.webvpn && req.fallback;
+    let vpn_allowed = cfg.capabilities.webvpn && req.fallback;
     let adapter = ConfigDrivenAdapter::new(cfg, false);
     let local = adapter.check_campus_reachable().await.unwrap_or(false);
-    if !local && !vpn {
-        return None;
+    if !local && !vpn_allowed {
+        return Err("未连接校园网");
     }
-    let dashboard = adapter
-        .login(&account.username, &account.password, !local)
+    let first_via_vpn = !local;
+    match adapter
+        .login(&account.username, &account.password, first_via_vpn)
         .await
-        .ok()?;
-    Some((dashboard.left_flow_mb, dashboard.total_flow_mb))
+    {
+        Ok(dashboard) => Ok((dashboard.left_flow_mb, dashboard.total_flow_mb)),
+        // If the campus probe succeeded on a flaky/captive network, fall back to WebVPN when allowed.
+        Err(_) if !first_via_vpn && vpn_allowed => adapter
+            .login(&account.username, &account.password, true)
+            .await
+            .map(|d| (d.left_flow_mb, d.total_flow_mb))
+            .map_err(|_| "更新失败"),
+        Err(_) => Err("更新失败"),
+    }
 }
 
 /// Authenticates the campus Wi-Fi Portal from the widget worker thread and records the result.
@@ -243,14 +252,14 @@ pub fn refresh(dir: &Path) -> u32 {
         .enable_all()
         .build()
         .ok()
-        .and_then(|rt| {
+        .map(|rt| {
             rt.block_on(async {
-                tokio::time::timeout(Duration::from_secs(20), fetch(&request))
+                tokio::time::timeout(Duration::from_secs(45), fetch(&request))
                     .await
-                    .ok()
-                    .flatten()
+                    .unwrap_or(Err("请求超时"))
             })
-        });
+        })
+        .unwrap_or(Err("更新失败"));
     let Ok(_guard) = lock(dir) else {
         return hours;
     };
@@ -259,7 +268,7 @@ pub fn refresh(dir: &Path) -> u32 {
     }
     let output = dir.join("quota.json");
     let quota = match result {
-        Some((remaining, total)) => Quota {
+        Ok((remaining, total)) => Quota {
             remaining: Some(remaining),
             total: Some(total),
             updated: SystemTime::now()
@@ -268,12 +277,12 @@ pub fn refresh(dir: &Path) -> u32 {
                 .map(|d| d.as_secs()),
             note: String::new(),
         },
-        None if request.account.is_none() => Quota {
+        Err(_) if request.account.is_none() => Quota {
             note: "请打开应用保存账号".into(),
             ..Default::default()
         },
-        None => Quota {
-            note: "更新失败".into(),
+        Err(msg) => Quota {
+            note: msg.into(),
             ..fs::read(&output)
                 .ok()
                 .and_then(|bytes| serde_json::from_slice(&bytes).ok())

@@ -237,8 +237,17 @@ impl CampusSession {
                 Ok(js_dash)
             }
             Err(err) => {
+                let code = err.code();
                 let msg = err.to_string();
                 let mut guard = inner.borrow_mut();
+                if matches!(
+                    code,
+                    camp_net_core::ErrorCode::SessionExpired
+                        | camp_net_core::ErrorCode::InvalidCredentials
+                        | camp_net_core::ErrorCode::ParseError
+                ) {
+                    guard.snapshot.authenticated = false;
+                }
                 guard.snapshot.loading = false;
                 guard.snapshot.last_error = Some(err.to_payload());
                 guard.publish_snapshot();

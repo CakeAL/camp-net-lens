@@ -108,6 +108,69 @@ impl NetTools {
             .await
             .map_err(|e| e.to_string())
     }
+
+    /// Shows or hides the macOS Dock icon by switching between Regular and Accessory activation policies.
+    /// No-op on Windows, Linux, iOS, and Android.
+    pub fn set_dock_visible(visible: bool) -> bool {
+        set_dock_visible_impl(visible)
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn set_dock_visible_impl(visible: bool) -> bool {
+    use std::ffi::{CStr, c_void};
+
+    #[link(name = "objc")]
+    unsafe extern "C" {
+        fn objc_getClass(name: *const std::ffi::c_char) -> *mut c_void;
+        fn sel_registerName(name: *const std::ffi::c_char) -> *mut c_void;
+        fn objc_msgSend();
+    }
+
+    unsafe extern "C" {
+        fn pthread_main_np() -> std::ffi::c_int;
+    }
+
+    // AppKit activation policy mutations must execute on the main thread.
+    // SAFETY: `pthread_main_np` and Obj-C runtime calls use valid static C strings
+    // and match `+[NSApplication sharedApplication]` / `-[NSApplication setActivationPolicy:]`.
+    unsafe {
+        if pthread_main_np() == 0 {
+            return false;
+        }
+        let cls_name = CStr::from_bytes_with_nul_unchecked(b"NSApplication\0");
+        let cls = objc_getClass(cls_name.as_ptr());
+        if cls.is_null() {
+            return false;
+        }
+        let shared_sel = sel_registerName(CStr::from_bytes_with_nul_unchecked(b"sharedApplication\0").as_ptr());
+        let get_shared: extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        let app = get_shared(cls, shared_sel);
+        if app.is_null() {
+            return false;
+        }
+        let policy_sel =
+            sel_registerName(CStr::from_bytes_with_nul_unchecked(b"setActivationPolicy:\0").as_ptr());
+        let set_policy: extern "C" fn(*mut c_void, *mut c_void, isize) -> bool =
+            std::mem::transmute(objc_msgSend as *const ());
+        // NSApplicationActivationPolicyRegular = 0, Accessory = 1
+        let ok = set_policy(app, policy_sel, if visible { 0 } else { 1 });
+        if visible {
+            let activate_sel = sel_registerName(
+                CStr::from_bytes_with_nul_unchecked(b"activateIgnoringOtherApps:\0").as_ptr(),
+            );
+            let activate: extern "C" fn(*mut c_void, *mut c_void, bool) =
+                std::mem::transmute(objc_msgSend as *const ());
+            activate(app, activate_sel, true);
+        }
+        ok
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn set_dock_visible_impl(_visible: bool) -> bool {
+    true
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]

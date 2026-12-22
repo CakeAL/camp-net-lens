@@ -53,9 +53,13 @@ public final class QuotaWidget extends AppWidgetProvider {
         }
         draw(ctx);
         int hours = Math.min(12, Math.max(1, read(ctx, "request.json").optInt("hours", 2)));
+        long intervalMs = hours * 3600000L;
         ComponentName service = new ComponentName(ctx, Refresh.class);
-        jobs.schedule(new JobInfo.Builder(PERIODIC, service).setPersisted(true)
-            .setPeriodic(hours * 3600000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        JobInfo existing = jobs.getPendingJob(PERIODIC);
+        if (existing == null || existing.getIntervalMillis() != intervalMs) {
+            jobs.schedule(new JobInfo.Builder(PERIODIC, service).setPersisted(true)
+                .setPeriodic(intervalMs).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        }
         jobs.schedule(new JobInfo.Builder(IMMEDIATE, service).setMinimumLatency(0)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
     }
@@ -100,12 +104,16 @@ public final class QuotaWidget extends AppWidgetProvider {
         String note = q.optString("note","");
         if (time > 0) {
             String ts = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(time*1000));
-            String prefix = hasRatio
-                ? (total >= 1024
-                    ? String.format(Locale.getDefault(), "共 %.1f GB", total / 1024)
-                    : String.format(Locale.getDefault(), "共 %.0f MB", total))
-                : note;
-            note = prefix.isEmpty() ? ts + " 更新" : prefix + " · " + ts;
+            if (!note.isEmpty()) {
+                note = ts + " · " + note;
+            } else {
+                String prefix = hasRatio
+                    ? (total >= 1024
+                        ? String.format(Locale.getDefault(), "共 %.1f GB", total / 1024)
+                        : String.format(Locale.getDefault(), "共 %.0f MB", total))
+                    : "";
+                note = prefix.isEmpty() ? ts + " 更新" : prefix + " · " + ts;
+            }
         } else if (note.isEmpty()) {
             note = new File(directory(ctx), "request.json").exists() ? "等待更新" : "请打开应用保存账号";
         }
@@ -124,13 +132,18 @@ public final class QuotaWidget extends AppWidgetProvider {
             if (ids(this).length == 0) { changed(this); return false; }
             active.add(params.getJobId());
             worker.execute(() -> {
+                boolean retry = false;
                 try {
                     if (!active.contains(params.getJobId()) || ids(this).length == 0) return;
                     System.loadLibrary("nsh");
                     refresh(getApplicationContext(), directory(this).getAbsolutePath());
+                    JSONObject q = read(this, "quota.json");
+                    String note = q.optString("note", "");
+                    // Ask JobScheduler to retry with backoff on transient refresh failures.
+                    retry = params.getJobId() == IMMEDIATE && ("更新失败".equals(note) || "请求超时".equals(note));
                     if (ids(this).length > 0) draw(this);
                 } finally {
-                    if (active.remove(params.getJobId())) jobFinished(params, false);
+                    if (active.remove(params.getJobId())) jobFinished(params, retry);
                 }
             });
             return true;

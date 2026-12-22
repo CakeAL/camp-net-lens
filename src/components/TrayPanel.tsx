@@ -1,3 +1,4 @@
+import { NetTools } from "camp-net-native";
 import { Text, View, effect, platform, signal } from "nsh";
 import { Application, Tray, Window, displays, isAvailable, type TrayClickEvent } from "nsh/desktop";
 import {
@@ -14,7 +15,27 @@ const desktop = platform.os === "macos" || platform.os === "windows";
 const popupId = "camp-usage";
 const refreshing = signal(false);
 const message = signal("");
+export const mainWindowOpen = signal(true);
 export const trayEnabled = () => desktop && appSettings().trayEnabled;
+
+export function closeMainWindow(): void {
+  mainWindowOpen.set(false);
+  if (desktop) {
+    NetTools.setDockVisible(false);
+  }
+}
+
+export function showMainWindow(settings = false): void {
+  Window.get(popupId)?.close();
+  if (settings) navigateTo("settings");
+  if (desktop) {
+    NetTools.setDockVisible(true);
+  }
+  mainWindowOpen.set(true);
+  queueMicrotask(() => {
+    Window.get("main")?.focus();
+  });
+}
 const portalLoginEnabled = () =>
   Boolean(activeProvider()?.capabilities.portalLogin) && appSettings().trayPortalLogin;
 
@@ -69,7 +90,7 @@ function statusText() {
 
 async function refreshTodayUsageIfHidden() {
   // The session watcher refreshes today’s usage on foreground dashboard updates.
-  if (!Window.get("main")?.state()?.visible && selected().some(c => c.capability === "onlineLogs")) {
+  if ((!mainWindowOpen() || !Window.get("main")?.state()?.visible) && selected().some(c => c.capability === "onlineLogs")) {
     await refreshDailyUsage();
   }
 }
@@ -124,9 +145,7 @@ async function authenticateWifi() {
 }
 
 function showMain(settings = false) {
-  Window.get(popupId)?.close();
-  if (settings) navigateTo("settings");
-  Window.get("main")?.focus();
+  showMainWindow(settings);
 }
 
 function Panel() {

@@ -43,6 +43,8 @@ interface Setup {
   webvpn?: boolean;
   fallback?: boolean;
   loginError?: string;
+  loginErrorsByVpn?: Partial<Record<"direct" | "vpn", string>>;
+  refreshError?: string;
 }
 
 function setup(options: Setup = {}) {
@@ -59,6 +61,8 @@ function setup(options: Setup = {}) {
     probeCampus: async () => options.local ?? true,
     login: async (username, password, viaWebvpn) => {
       calls.push(`login:${username}:${password}:${viaWebvpn}`);
+      const scopedError = options.loginErrorsByVpn?.[viaWebvpn ? "vpn" : "direct"];
+      if (scopedError) throw new Error(scopedError);
       if (options.loginError) throw new Error(options.loginError);
       snap = {
         ...snap,
@@ -71,6 +75,7 @@ function setup(options: Setup = {}) {
     },
     refreshDashboard: async () => {
       calls.push("refresh");
+      if (options.refreshError) throw new Error(options.refreshError);
       return snap.dashboard ?? dashboard(false);
     },
     afterDashboard: async () => {
@@ -126,5 +131,30 @@ describe("menu-bar tray session restore", () => {
     const message = await syncTraySession(s.port);
     expect(message).toBe("自动登录失败：账号或密码出现错误！");
     expect(s.after).toBe(0);
+  });
+
+  test("automatically signs in again when refreshing an expired session fails", async () => {
+    const s = setup({ authenticated: true, local: true, refreshError: "session expired" });
+    const message = await syncTraySession(s.port);
+    expect(message).toBe("已自动重连 · 校内直连");
+    expect(s.calls).toEqual(["refresh", "login:20200001:pw:false"]);
+    expect(s.after).toBe(1);
+  });
+
+  test("falls back to WebVPN when direct relogin fails after session expiry", async () => {
+    const s = setup({
+      authenticated: true,
+      local: true,
+      refreshError: "parse error",
+      loginErrorsByVpn: { direct: "network error" },
+    });
+    const message = await syncTraySession(s.port);
+    expect(message).toBe("已自动重连 · WebVPN 隧道");
+    expect(s.calls).toEqual([
+      "refresh",
+      "login:20200001:pw:false",
+      "login:20200001:pw:true",
+    ]);
+    expect(s.after).toBe(1);
   });
 });
