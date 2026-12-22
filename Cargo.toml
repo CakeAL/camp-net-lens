@@ -10,7 +10,7 @@ exclude = ["ext/camp-net-native"]
 
 [workspace.package]
 edition = "2024"
-version = "2.0.0"
+version = "2.0.1"
 authors = ["CakeAL"]
 license = "GPL-3.0-or-later"
 

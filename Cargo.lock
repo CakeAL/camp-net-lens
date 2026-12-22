@@ -100,7 +100,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "camp-net-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "camp-net-engine"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "aes",
  "base64",
@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "camp-net-sync"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "base64",
  "camp-net-core",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "camp-net-widget"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "camp-net-core",
  "camp-net-engine",

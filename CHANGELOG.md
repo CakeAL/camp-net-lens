@@ -2,6 +2,16 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [2.0.1] - 2026-12-22
+
+### 修复
+- **关闭主窗口隐藏 Dock / 任务栏并释放内存**：桌面端启用托盘时改用 `Application.setQuitMode("explicit")` 并直接卸载主窗口 `<Window id="main">`，释放前端视图树内存并移除 Windows 任务栏占位按钮；macOS 通过主线程 `dispatch_async_f` 调用 `setActivationPolicy:` 隐藏/恢复 Dock 图标（右上角菜单栏与 Windows 右下角系统托盘图标保持常驻）。
+- **托盘与后台会话过期自动重登**：`refreshDashboard()` 遇到 `SessionExpired` / `InvalidCredentials` / `ParseError` 时同步清除失效登录态，托盘刷新失败后自动使用已保存账号重新登录，并在直连失败且允许时自动回退 WebVPN 隧道。
+- **Android 小部件后台刷新稳定性**：将刷新超时从 `20s` 放宽到 `45s`，复用“校内探测 → 直连失败自动回退 WebVPN”管道；修复已有旧数据时隐藏失败提示的问题，避免 `changed()` 误重置周期任务计时器，并在瞬时失败时向系统请求退避重试。
+
+### 变更
+- Release 工作流新增 `Swatinem/rust-cache@v2` 编译缓存，并在发布页「下载指南」表格中直接提供各平台安装包直链。
+
 ## [2.0.0] - 2026-12-21
 
 ### 新增

@@ -1,8 +1,8 @@
 {
   "name": "CampNetLens",
   "id": "com.cakeal.campnetlens",
-  "version": "2.0.0",
-  "build": 1,
+  "version": "2.0.1",
+  "build": 2,
   "singleInstance": true,
   "icon": {
     "macos": ".nsh/camp-net-macos.png",
