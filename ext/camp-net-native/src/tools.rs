@@ -129,43 +129,61 @@ fn set_dock_visible_impl(visible: bool) -> bool {
 
     unsafe extern "C" {
         fn pthread_main_np() -> std::ffi::c_int;
+        static _dispatch_main_q: c_void;
+        fn dispatch_async_f(
+            queue: *const c_void,
+            context: *mut c_void,
+            work: extern "C" fn(*mut c_void),
+        );
     }
 
-    // AppKit activation policy mutations must execute on the main thread.
-    // SAFETY: `pthread_main_np` and Obj-C runtime calls use valid static C strings
-    // and match `+[NSApplication sharedApplication]` / `-[NSApplication setActivationPolicy:]`.
-    unsafe {
-        if pthread_main_np() == 0 {
-            return false;
-        }
-        let cls_name = CStr::from_bytes_with_nul_unchecked(b"NSApplication\0");
-        let cls = objc_getClass(cls_name.as_ptr());
-        if cls.is_null() {
-            return false;
-        }
-        let shared_sel = sel_registerName(CStr::from_bytes_with_nul_unchecked(b"sharedApplication\0").as_ptr());
-        let get_shared: extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
-            std::mem::transmute(objc_msgSend as *const ());
-        let app = get_shared(cls, shared_sel);
-        if app.is_null() {
-            return false;
-        }
-        let policy_sel =
-            sel_registerName(CStr::from_bytes_with_nul_unchecked(b"setActivationPolicy:\0").as_ptr());
-        let set_policy: extern "C" fn(*mut c_void, *mut c_void, isize) -> bool =
-            std::mem::transmute(objc_msgSend as *const ());
-        // NSApplicationActivationPolicyRegular = 0, Accessory = 1
-        let ok = set_policy(app, policy_sel, if visible { 0 } else { 1 });
-        if visible {
-            let activate_sel = sel_registerName(
-                CStr::from_bytes_with_nul_unchecked(b"activateIgnoringOtherApps:\0").as_ptr(),
+    extern "C" fn apply_policy(ctx: *mut c_void) {
+        let visible = ctx as usize != 0;
+        // SAFETY: Always executed on the AppKit main thread with static C strings matching
+        // `+[NSApplication sharedApplication]`, `-[NSApplication setActivationPolicy:]`, and
+        // `-[NSApplication activateIgnoringOtherApps:]`.
+        unsafe {
+            let cls = objc_getClass(CStr::from_bytes_with_nul_unchecked(b"NSApplication\0").as_ptr());
+            if cls.is_null() {
+                return;
+            }
+            let shared_sel = sel_registerName(
+                CStr::from_bytes_with_nul_unchecked(b"sharedApplication\0").as_ptr(),
             );
-            let activate: extern "C" fn(*mut c_void, *mut c_void, bool) =
+            let get_shared: extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
                 std::mem::transmute(objc_msgSend as *const ());
-            activate(app, activate_sel, true);
+            let app = get_shared(cls, shared_sel);
+            if app.is_null() {
+                return;
+            }
+            let policy_sel = sel_registerName(
+                CStr::from_bytes_with_nul_unchecked(b"setActivationPolicy:\0").as_ptr(),
+            );
+            let set_policy: extern "C" fn(*mut c_void, *mut c_void, isize) -> bool =
+                std::mem::transmute(objc_msgSend as *const ());
+            // NSApplicationActivationPolicyRegular = 0, Accessory = 1
+            let _ = set_policy(app, policy_sel, if visible { 0 } else { 1 });
+            if visible {
+                let activate_sel = sel_registerName(
+                    CStr::from_bytes_with_nul_unchecked(b"activateIgnoringOtherApps:\0").as_ptr(),
+                );
+                let activate: extern "C" fn(*mut c_void, *mut c_void, bool) =
+                    std::mem::transmute(objc_msgSend as *const ());
+                activate(app, activate_sel, true);
+            }
         }
-        ok
     }
+
+    let arg = usize::from(visible) as *mut c_void;
+    // SAFETY: Dispatching an integer-encoded boolean onto the global main queue is always valid.
+    unsafe {
+        if pthread_main_np() != 0 {
+            apply_policy(arg);
+        } else {
+            dispatch_async_f(&_dispatch_main_q, arg, apply_policy);
+        }
+    }
+    true
 }
 
 #[cfg(not(target_os = "macos"))]
