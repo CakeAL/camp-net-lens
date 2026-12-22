@@ -209,12 +209,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.10.1"
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
-      - name: Prepare release page & checksums
+      - name: Prepare notes, update manifest & checksums
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
@@ -226,6 +229,8 @@ jobs:
           else
             IOS_NOTE="已签名正式 IPA"
           fi
+          awk -v h="## [${VER}]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > changelog_entry.md || true
+          [ -s changelog_entry.md ] || echo "Release ${RELEASE_TAG}" > changelog_entry.md
           cat > notes.md <<EOF
           ## 下载指南
 
@@ -248,8 +253,16 @@ jobs:
           ---
 
           EOF
-          awk -v h="## [${VER}]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md >> notes.md || true
-          cat notes.md
+          cat changelog_entry.md >> notes.md
+          nsh update-manifest \
+            artifacts/CampNetLens-${VER}-macos-*.tar.gz \
+            artifacts/CampNetLens-${VER}-windows-*.zip \
+            artifacts/CampNetLens-${VER}-linux-*.tar.gz \
+            --base-url "${BASE}" \
+            --notes changelog_entry.md \
+            --link "android=${BASE}/CampNetLens-${VER}-android-arm64-v8a.apk" \
+            --link "ios=${BASE}/${IOS_FILE}" \
+            -o artifacts
           (cd artifacts && sha256sum * > SHA256SUMS.txt)
           ls -lh artifacts
 
